@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agoraNoFuso, ausenteNaNoite, plantoesDoPainel, programaPtrba } from "@/lib/painel-dia";
+import { agoraNoFuso, ausenteNaNoite, plantoesDoPainel, programaPtrba, ptrbaEmDestaque } from "@/lib/painel-dia";
 
 const base = { ancora: "2026-10-02", noite: "PAR" as const, turnoInicio: "19:00:00", turnoFim: "07:00:00" };
 
@@ -53,4 +53,23 @@ it("ausência inclui início e fim", () => {
 it("data e hora no fuso de São Paulo", () => {
   const r = agoraNoFuso(new Date("2026-11-18T08:57:00Z"));
   expect(r).toEqual({ dataISO: "2026-11-18", minutos: 5 * 60 + 57 });
+});
+
+it("destaca os assuntos de familiarização, comunicação, artigos perigosos, PLEM e PCINC", () => {
+  const sim = [
+    "1. Familiarização com Aeródromo",
+    "2. Familiarização com as aeronaves que operam no aeródromo",
+    "6. Sistemas de comunicação e alarme",
+    "12. Emergência com Artigos Perigosos",
+    "13. Plano de Emergência em Aeródromo (PLEM)",
+    "14. Plano Contraincêndio de Aeródromo (PCINC)",
+  ];
+  const nao = [
+    "3. Familiarização com os CCI e carros de apoio em operação no aeródromo",
+    "7. Sistema de Combate a incêndio",
+    "17. Atividade Física",
+    "10. Procedimentos para assistência na evacuação de aeronaves",
+  ];
+  expect(sim.map(ptrbaEmDestaque)).toEqual(sim.map(() => true));
+  expect(nao.map(ptrbaEmDestaque)).toEqual(nao.map(() => false));
 });
