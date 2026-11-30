@@ -217,8 +217,11 @@ export default async function PaginaPtrba({ searchParams }: PageProps<"/ptrba">)
               <BotaoImprimir />
             </div>
           </div>
-          <div id="folha-ptrba" className="mx-auto max-w-4xl">
-            <FolhaPtrba titulo={nomeMes} noites={folha} />
+          {/* A margem automática fica num envoltório: na imagem, ela empurrava a folha para o lado. */}
+          <div className="mx-auto max-w-4xl">
+            <div id="folha-ptrba">
+              <FolhaPtrba titulo={nomeMes} noites={folha} />
+            </div>
           </div>
         </section>
       ) : null}
