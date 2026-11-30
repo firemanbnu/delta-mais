@@ -1,5 +1,5 @@
 import { DIAS_SEMANA_CURTO, formatarDataBR, paraData } from "@/lib/calendario";
-import { HORARIOS_PTRBA, ptrbaEmDestaque, type LinhaPtrba } from "@/lib/painel-dia";
+import { HORARIOS_PTRBA, programaPtrba, ptrbaEmDestaque, type LinhaPtrba } from "@/lib/painel-dia";
 
 export type NoiteFolha = {
   data: string;
@@ -62,7 +62,8 @@ export function FolhaPtrba({ titulo, noites }: { titulo: string; noites: NoiteFo
         </thead>
         <tbody>
           {noites.map((n) => {
-            const instr = [1, 2, 3].map((o) => n.linhas.find((l) => l.ordem === o));
+            const programa = programaPtrba(n.linhas).instrucoes;
+            const instr = [0, 1, 2].map((c) => programa.find((x) => x.coluna === c));
             return (
               <tr key={n.data}>
                 <th className="border border-black bg-neutral-100 px-1 py-1 text-xs">
@@ -72,17 +73,21 @@ export function FolhaPtrba({ titulo, noites }: { titulo: string; noites: NoiteFo
                   </span>
                 </th>
                 {instr.map((l, i) =>
-                  l ? (
+                  !l ? (
+                    <td key={i} className="border border-black px-1.5 py-1 text-center text-neutral-400">
+                      —
+                    </td>
+                  ) : l.atividade ? (
+                    <td key={i} className="border border-black px-1.5 py-1 text-center italic text-neutral-500">
+                      {l.assunto}
+                    </td>
+                  ) : (
                     <Celula
                       key={i}
                       assunto={l.assunto}
                       instrutor={l.instrutor}
                       fora={!!l.instrutor && n.fora.includes(l.instrutor)}
                     />
-                  ) : (
-                    <td key={i} className="border border-black px-1.5 py-1 text-center italic text-neutral-500">
-                      Educação Física
-                    </td>
                   ),
                 )}
               </tr>

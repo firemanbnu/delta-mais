@@ -90,35 +90,58 @@ export const HORARIOS_PTRBA = ["20h às 21h", "21h às 22h", "22h às 23h"] as c
 export type LinhaPtrba = { ordem: number; assunto: string; instrutor: string | null };
 
 export type ProgramaPtrba = {
-  instrucoes: { horario: string; assunto: string; instrutor: string | null; destaque: boolean }[];
+  instrucoes: {
+    horario: string;
+    /** Coluna da folha: 0 = 20h, 1 = 21h, 2 = 22h. */
+    coluna: number;
+    assunto: string;
+    instrutor: string | null;
+    destaque: boolean;
+    atividade: boolean;
+  }[];
   atividadeFisica: string | null;
 };
 
+/** Educação física ou atividade física (vem às vezes como PTR "17. Atividade Física"). */
+export function ehAtividadeFisica(assunto: string): boolean {
+  return /atividade f[ií]sica|educa\S* f[ií]sica/i.test(assunto);
+}
+
 /**
- * Monta o programa da noite. Quando não há 3ª instrução, a atividade física
- * ocupa o horário das 22h, como no SCI NVT.
+ * Monta o programa da noite. As instruções ocupam 20h e 21h (e 22h, se houver
+ * uma 3ª); a atividade física fica sempre por último, às 22h, mesmo quando a
+ * tabela do mês a coloca como 1ª ou 2ª PTR-BA.
  */
 export function programaPtrba(linhas: readonly LinhaPtrba[]): ProgramaPtrba {
   const instr = linhas
     .filter((l) => l.ordem >= 1 && l.ordem <= 3)
     .sort((a, b) => a.ordem - b.ordem);
+  const reais = instr.filter((l) => !ehAtividadeFisica(l.assunto));
+  const atividadeComoPtr = instr.find((l) => ehAtividadeFisica(l.assunto)) ?? null;
   const atividadeFisica = linhas.find((l) => l.ordem === 0)?.assunto ?? null;
-  const instrucoes = instr.map((l, i) => ({
+  const instrucoes: ProgramaPtrba["instrucoes"] = reais.slice(0, 3).map((l, i) => ({
     horario: HORARIOS_PTRBA[i] ?? "",
+    coluna: i,
     assunto: l.assunto,
     instrutor: l.instrutor,
     destaque: ptrbaEmDestaque(l.assunto),
+    atividade: false,
   }));
   if (instrucoes.length < 3) {
+    const base = atividadeFisica ?? atividadeComoPtr?.assunto ?? null;
     instrucoes.push({
-      horario: HORARIOS_PTRBA[instrucoes.length],
-      assunto: !atividadeFisica
+      horario: HORARIOS_PTRBA[2],
+      coluna: 2,
+      assunto: !base
         ? "Atividade física"
-        : /educa\S* f[ií]sica/i.test(atividadeFisica)
+        : /educa\S* f[ií]sica/i.test(base)
           ? "Educação Física"
-          : `Atividade física: ${atividadeFisica}`,
+          : ehAtividadeFisica(base)
+            ? "Atividade física"
+            : `Atividade física: ${base}`,
       instrutor: null,
       destaque: false,
+      atividade: true,
     });
   }
   return { instrucoes, atividadeFisica };
