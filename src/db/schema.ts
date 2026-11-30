@@ -447,6 +447,29 @@ export const avaliacoesParesNotas = pgTable(
 );
 
 /**
+ * Diário de desempenho: fatos positivos ou negativos anotados ao longo do
+ * ciclo, para servir de base na próxima avaliação. Não vão para a planilha.
+ */
+export const desempenhoRegistros = pgTable(
+  "desempenho_registros",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    efetivoId: integer("efetivo_id")
+      .notNull()
+      .references(() => efetivo.id, { onDelete: "cascade" }),
+    ciclo: integer("ciclo").notNull(),
+    data: date("data").notNull(),
+    /** POSITIVO ou NEGATIVO. */
+    tipo: text("tipo").notNull(),
+    /** Número da competência da planilha a que o fato se refere (opcional). */
+    competencia: integer("competencia"),
+    texto: text("texto").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("desempenho_registros_efetivo_ciclo_idx").on(t.efetivoId, t.ciclo)],
+);
+
+/**
  * Painel do dia: trocas de serviço combinadas para cada noite de plantão.
  * Os nomes são texto livre porque quem entra pode ser de outra equipe.
  */
