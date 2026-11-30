@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, GraduationCap, Lock, RefreshCw } from "lucide-react";
 
+import { BotaoImagemEscala } from "@/components/escala/botao-imagem-escala";
+import { BotaoImprimir } from "@/components/escala/botao-imprimir";
 import { BotaoAplicarInstrutores, EditorRodizio } from "@/components/ptrba/editor-rodizio";
+import { FolhaPtrba, type NoiteFolha } from "@/components/ptrba/folha-ptrba";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { nomesDaEquipe } from "@/db/painel-dia";
-import { lerRodizio, programacaoDoMes } from "@/db/ptrba";
+import { ausenciasEntre, nomesDaEquipe, trocasEntre } from "@/db/painel-dia";
+import { limitesDoMes, lerRodizio, programacaoDoMes } from "@/db/ptrba";
 import { exigirGestao } from "@/lib/acesso-gestao";
 import { DIAS_SEMANA, formatarDataBR, paraData } from "@/lib/calendario";
-import { agoraNoFuso, programaPtrba, ptrbaEmDestaque } from "@/lib/painel-dia";
+import { agoraNoFuso, ausenteNaNoite, programaPtrba, ptrbaEmDestaque } from "@/lib/painel-dia";
 import { NOMES_MES, instrutoresDoMes, lerMes, numeroDoAssunto, somarMes } from "@/lib/ptrba";
 
 export const dynamic = "force-dynamic";
@@ -20,15 +23,29 @@ export default async function PaginaPtrba({ searchParams }: PageProps<"/ptrba">)
   const atual = { ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) };
   const alvo = lerMes(await searchParams, atual);
 
-  const [{ linhas, base }, programacao, nomes] = await Promise.all([
+  const limites = limitesDoMes(alvo.ano, alvo.mes);
+  const [{ linhas, base }, programacao, nomes, ausencias, trocas] = await Promise.all([
     lerRodizio(),
     programacaoDoMes(alvo.ano, alvo.mes),
     nomesDaEquipe(),
+    ausenciasEntre(limites.inicio, limites.fim),
+    trocasEntre(limites.inicio, limites.fim),
   ]);
   const doMes = base ? instrutoresDoMes(linhas, base, alvo) : linhas;
   const porNumero = new Map(doMes.map((l) => [l.numero, l]));
 
   const noites = [...new Set(programacao.map((p) => String(p.data)))];
+  const folha: NoiteFolha[] = noites.map((data) => ({
+    data,
+    linhas: programacao
+      .filter((p) => String(p.data) === data)
+      .map((p) => ({ ordem: p.ordem, assunto: p.assunto, instrutor: p.instrutor })),
+    fora: [
+      ...ausencias.filter((a) => ausenteNaNoite(a, data)).map((a) => a.nome.toUpperCase()),
+      ...trocas.filter((t) => String(t.data) === data).map((t) => t.sai.toUpperCase()),
+    ],
+  }));
+  const nomeMes = `${NOMES_MES[alvo.mes - 1]} ${alvo.ano}`;
   const anterior = somarMes(alvo, -1);
   const proximo = somarMes(alvo, 1);
   const link = (m: { ano: number; mes: number }) => `/ptrba?ano=${m.ano}&mes=${m.mes}`;
@@ -42,7 +59,7 @@ export default async function PaginaPtrba({ searchParams }: PageProps<"/ptrba">)
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="sem-impressao flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">Equipe Delta · treinamentos recorrentes</p>
           <h1 className="text-2xl font-semibold tracking-tight">Programação de PTR-BA</h1>
@@ -68,7 +85,7 @@ export default async function PaginaPtrba({ searchParams }: PageProps<"/ptrba">)
         </nav>
       </header>
 
-      <section className="mt-5 grid gap-4 lg:grid-cols-5">
+      <section className="sem-impressao mt-5 grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -181,6 +198,30 @@ export default async function PaginaPtrba({ searchParams }: PageProps<"/ptrba">)
           </CardContent>
         </Card>
       </section>
+
+      {folha.length > 0 ? (
+        <section className="mt-6">
+          <div className="sem-impressao mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-semibold">Folha do mês para o WhatsApp</h2>
+              <p className="text-sm text-muted-foreground">
+                Uma página com todas as noites. Gere a imagem para mandar no grupo ou imprima/salve em PDF.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <BotaoImagemEscala
+                alvoId="folha-ptrba"
+                nomeArquivo={`PTR-BA-Delta-${alvo.ano}-${String(alvo.mes).padStart(2, "0")}.png`}
+                titulo={`PTR-BA ${nomeMes}`}
+              />
+              <BotaoImprimir />
+            </div>
+          </div>
+          <div id="folha-ptrba" className="mx-auto max-w-4xl">
+            <FolhaPtrba titulo={nomeMes} noites={folha} />
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

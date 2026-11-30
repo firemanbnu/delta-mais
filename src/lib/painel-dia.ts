@@ -112,7 +112,11 @@ export function programaPtrba(linhas: readonly LinhaPtrba[]): ProgramaPtrba {
   if (instrucoes.length < 3) {
     instrucoes.push({
       horario: HORARIOS_PTRBA[instrucoes.length],
-      assunto: atividadeFisica ? `Atividade física: ${atividadeFisica}` : "Atividade física",
+      assunto: !atividadeFisica
+        ? "Atividade física"
+        : /educa\S* f[ií]sica/i.test(atividadeFisica)
+          ? "Educação Física"
+          : `Atividade física: ${atividadeFisica}`,
       instrutor: null,
       destaque: false,
     });
