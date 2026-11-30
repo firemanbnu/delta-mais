@@ -9,9 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ausenciasEntre, nomesDaEquipe, trocasEntre } from "@/db/painel-dia";
 import { limitesDoMes, lerRodizio, programacaoDoMes } from "@/db/ptrba";
+import { lerConfiguracoes } from "@/db/repositorio";
 import { exigirGestao } from "@/lib/acesso-gestao";
 import { DIAS_SEMANA, formatarDataBR, paraData } from "@/lib/calendario";
-import { agoraNoFuso, ausenteNaNoite, programaPtrba, ptrbaEmDestaque } from "@/lib/painel-dia";
+import { agoraNoFuso, ausenteNaNoite, plantoesDoPainel, programaPtrba, ptrbaEmDestaque } from "@/lib/painel-dia";
 import { NOMES_MES, instrutoresDoMes, lerMes, numeroDoAssunto, somarMes } from "@/lib/ptrba";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +20,22 @@ export const metadata = { title: "Programação de PTR-BA" };
 
 export default async function PaginaPtrba({ searchParams }: PageProps<"/ptrba">) {
   await exigirGestao("/ptrba");
-  const hoje = agoraNoFuso().dataISO;
-  const atual = { ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) };
-  const alvo = lerMes(await searchParams, atual);
+  // Sem mês escolhido, abre no mês do próximo plantão que ainda não começou
+  // (no fim do mês, já mostra o mês seguinte).
+  const config = await lerConfiguracoes();
+  const agora = agoraNoFuso();
+  const plantoes = plantoesDoPainel({
+    dataISO: agora.dataISO,
+    minutos: agora.minutos,
+    ancora: String(config.dataAncora),
+    noite: config.noiteDeServico,
+    turnoInicio: String(config.turnoInicio),
+    turnoFim: String(config.turnoFim),
+    quantidade: 2,
+  });
+  const proximoPlantao = plantoes[0].situacao === "EM_ANDAMENTO" ? plantoes[1].data : plantoes[0].data;
+  const padrao = { ano: Number(proximoPlantao.slice(0, 4)), mes: Number(proximoPlantao.slice(5, 7)) };
+  const alvo = lerMes(await searchParams, padrao);
 
   const limites = limitesDoMes(alvo.ano, alvo.mes);
   const [{ linhas, base }, programacao, nomes, ausencias, trocas] = await Promise.all([
