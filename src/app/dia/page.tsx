@@ -143,7 +143,15 @@ export default async function PainelDoDia() {
                       {programa.instrucoes.map((x) => (
                         <li key={x.horario} className="text-sm leading-snug">
                           <span className="mr-1.5 text-xs tabular-nums text-muted-foreground">{x.horario}</span>
-                          {x.assunto}
+                          <span
+                            className={
+                              x.destaque
+                                ? "font-semibold text-green-700 dark:text-[#39ff14]"
+                                : undefined
+                            }
+                          >
+                            {x.assunto}
+                          </span>
                           {x.instrutor ? (
                             <span className="ml-1 text-xs font-medium text-orange-600 dark:text-orange-400">
                               · {x.instrutor}

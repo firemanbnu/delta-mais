@@ -90,7 +90,7 @@ export const HORARIOS_PTRBA = ["20h às 21h", "21h às 22h", "22h às 23h"] as c
 export type LinhaPtrba = { ordem: number; assunto: string; instrutor: string | null };
 
 export type ProgramaPtrba = {
-  instrucoes: { horario: string; assunto: string; instrutor: string | null }[];
+  instrucoes: { horario: string; assunto: string; instrutor: string | null; destaque: boolean }[];
   atividadeFisica: string | null;
 };
 
@@ -107,15 +107,36 @@ export function programaPtrba(linhas: readonly LinhaPtrba[]): ProgramaPtrba {
     horario: HORARIOS_PTRBA[i] ?? "",
     assunto: l.assunto,
     instrutor: l.instrutor,
+    destaque: ptrbaEmDestaque(l.assunto),
   }));
   if (instrucoes.length < 3) {
     instrucoes.push({
       horario: HORARIOS_PTRBA[instrucoes.length],
       assunto: atividadeFisica ? `Atividade física: ${atividadeFisica}` : "Atividade física",
       instrutor: null,
+      destaque: false,
     });
   }
   return { instrucoes, atividadeFisica };
+}
+
+/**
+ * Assuntos de PTR-BA que aparecem em destaque (verde) no painel:
+ * familiarização com o aeródromo e com as aeronaves, sistemas de comunicação e
+ * alarme, artigos perigosos, PLEM e PCINC.
+ */
+const ASSUNTOS_DESTAQUE = [
+  /familiariza\S* com (o )?aer[oó]dromo/,
+  /familiariza\S* com as aeronaves/,
+  /sistemas? de comunica\S* e alarme/,
+  /artigos perigosos/,
+  /plano de emerg\S+ em aer[oó]dromo|\bplem\b/,
+  /plano contra.?inc\S+ de aer[oó]dromo|\bpcinc\b/,
+];
+
+export function ptrbaEmDestaque(assunto: string): boolean {
+  const texto = assunto.toLowerCase();
+  return ASSUNTOS_DESTAQUE.some((r) => r.test(texto));
 }
 
 /** Ausência que alcança a noite `data` (inclusive). */
