@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarRange, ChartNoAxesCombined, ChevronRight, ClipboardList, Lock, Sunrise } from "lucide-react";
+import { CalendarRange, ChartNoAxesCombined, ChevronRight, ClipboardList, GraduationCap, Lock, Sunrise } from "lucide-react";
 
 import { lerConfiguracoes } from "@/db/repositorio";
 import {
@@ -32,6 +32,15 @@ export default async function Entrada() {
       detalhe: "Área protegida por senha.",
       icone: Sunrise,
       cor: "text-amber-500 bg-amber-500/10",
+    },
+    {
+      href: "/ptrba",
+      titulo: "Programação de PTR-BA",
+      descricao:
+        "Cronograma mensal dos treinamentos e rodízio dos instrutores: cada mês todos descem uma linha.",
+      detalhe: "Área protegida por senha.",
+      icone: GraduationCap,
+      cor: "text-lime-500 bg-lime-500/10",
     },
     {
       href: "/plantao",
@@ -71,7 +80,7 @@ export default async function Entrada() {
         <h1 className="text-2xl font-semibold tracking-tight">No que você vai trabalhar?</h1>
       </header>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {areas.map(({ href, titulo, descricao, detalhe, icone: Icone, cor }) => (
           <Link
             key={href}

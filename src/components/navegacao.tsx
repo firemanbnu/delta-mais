@@ -13,6 +13,7 @@ import {
   House,
   LayoutDashboard,
   Sunrise,
+  GraduationCap,
   Settings,
   Truck,
   UserRound,
@@ -39,6 +40,7 @@ const ITENS_GESTAO = [
 
 const ITENS_DIA = [
   { href: "/dia", rotulo: "Painel do dia", icone: Sunrise },
+  { href: "/ptrba", rotulo: "PTR-BA", icone: GraduationCap },
   { href: "/plantao", rotulo: "Escalas", icone: CalendarRange },
   { href: "/ausencias", rotulo: "Férias e atestados", icone: CalendarDays },
   { href: "/gestao", rotulo: "Gestão", icone: LayoutDashboard },
@@ -62,7 +64,11 @@ export function Navegacao() {
   const pathname = usePathname();
   const naGestao = pathname.startsWith("/gestao");
   const noDesempenho = pathname.startsWith("/desempenho");
-  const noDia = pathname === "/dia" || pathname.startsWith("/dia/");
+  const noDia =
+    pathname === "/dia" ||
+    pathname.startsWith("/dia/") ||
+    pathname === "/ptrba" ||
+    pathname.startsWith("/ptrba/");
   const naEntrada = pathname === "/";
   const itens = noDia
     ? ITENS_DIA
