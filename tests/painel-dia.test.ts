@@ -73,3 +73,21 @@ it("destaca os assuntos de familiarização, comunicação, artigos perigosos, P
   expect(sim.map(ptrbaEmDestaque)).toEqual(sim.map(() => true));
   expect(nao.map(ptrbaEmDestaque)).toEqual(nao.map(() => false));
 });
+
+it("atividade física que vem como 1ª ou 2ª PTR-BA vai para a última coluna", () => {
+  const p = programaPtrba([
+    { ordem: 1, assunto: "17. Atividade Física", instrutor: null },
+    { ordem: 2, assunto: "1. Familiarização com Aeródromo", instrutor: "ATAIDE" },
+    { ordem: 0, assunto: "MUSCULAÇÃO CIRCUITO", instrutor: null },
+  ]);
+  expect(p.instrucoes.map((x) => [x.coluna, x.horario, x.assunto])).toEqual([
+    [0, "20h às 21h", "1. Familiarização com Aeródromo"],
+    [2, "22h às 23h", "Atividade física: MUSCULAÇÃO CIRCUITO"],
+  ]);
+  const ef = programaPtrba([
+    { ordem: 1, assunto: "16. Práticas", instrutor: "CATIA" },
+    { ordem: 2, assunto: "17. Atividade Física", instrutor: null },
+    { ordem: 0, assunto: "EDUCAÇÃO FÍSICA", instrutor: null },
+  ]);
+  expect(ef.instrucoes.at(-1)).toMatchObject({ coluna: 2, assunto: "Educação Física", atividade: true });
+});
