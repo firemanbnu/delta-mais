@@ -6,7 +6,7 @@ import { IncluirPessoa } from "@/components/desempenho/incluir-pessoa";
 import { NoveBox, type PessoaNoveBox } from "@/components/desempenho/nove-box";
 import { BotaoImprimir } from "@/components/escala/botao-imprimir";
 import { Button } from "@/components/ui/button";
-import { ciclosComAvaliacao, cicloAtual, lerCiclo, listarAvaliados } from "@/db/desempenho";
+import { ciclosComAvaliacao, cicloAtual, contagemRegistros, lerCiclo, listarAvaliados } from "@/db/desempenho";
 import { listarConvites, respostasColegas } from "@/db/desempenho-pares";
 import { listarEfetivo } from "@/db/gestao";
 import { exigirGestao } from "@/lib/acesso-gestao";
@@ -43,12 +43,13 @@ export default async function PainelDesempenho({ searchParams }: PageProps<"/des
   const visao = lerVisao(busca.visao);
   await exigirGestao(`/desempenho?ciclo=${ciclo}`);
 
-  const [membrosBase, ciclos, respostas, convites, efetivoTodo] = await Promise.all([
+  const [membrosBase, ciclos, respostas, convites, efetivoTodo, anotacoes] = await Promise.all([
     listarAvaliados(ciclo),
     ciclosComAvaliacao(),
     respostasColegas(ciclo),
     listarConvites(ciclo),
     listarEfetivo(),
+    contagemRegistros(ciclo),
   ]);
   const naLista = new Set(membrosBase.map((m) => m.pessoa.id));
   const outros = efetivoTodo
@@ -200,6 +201,9 @@ export default async function PainelDesempenho({ searchParams }: PageProps<"/des
                           : "não avaliado"
                         : `${feitos}/${COMPETENCIAS.length} itens`,
                       q?.titulo,
+                      anotacoes.get(pessoa.id)
+                        ? `diário: ${anotacoes.get(pessoa.id)?.positivos} 👍 ${anotacoes.get(pessoa.id)?.negativos} 👎`
+                        : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")}

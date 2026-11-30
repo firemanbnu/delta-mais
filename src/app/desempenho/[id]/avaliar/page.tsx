@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { FormAvaliacao } from "@/components/desempenho/form-avaliacao";
-import { historicoAvaliacoes, lerCiclo, obterPessoa } from "@/db/desempenho";
+import { RegistrosDesempenho } from "@/components/desempenho/registros";
+import { historicoAvaliacoes, lerCiclo, obterPessoa, registrosDesempenho } from "@/db/desempenho";
 import { exigirGestao } from "@/lib/acesso-gestao";
 import type { Notas } from "@/lib/desempenho";
 
@@ -16,7 +17,11 @@ export default async function Avaliar({ params, searchParams }: PageProps<"/dese
   await exigirGestao(`/desempenho/${id}/avaliar?ciclo=${ciclo}`);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const [pessoa, historico] = await Promise.all([obterPessoa(id), historicoAvaliacoes(id)]);
+  const [pessoa, historico, registros] = await Promise.all([
+    obterPessoa(id),
+    historicoAvaliacoes(id),
+    registrosDesempenho(id, ciclo),
+  ]);
   if (!pessoa) notFound();
   const atual = historico.find((h) => h.ciclo === ciclo) ?? null;
 
@@ -33,6 +38,20 @@ export default async function Avaliar({ params, searchParams }: PageProps<"/dese
       <p className="mb-5 text-sm text-muted-foreground">
         Mesmos itens e textos da planilha da empresa. Dá para salvar com parte das notas e terminar depois.
       </p>
+      <div className="mb-6">
+        <RegistrosDesempenho
+          efetivoId={id}
+          ciclo={ciclo}
+          compacto
+          registros={registros.map((r) => ({
+            id: r.id,
+            data: String(r.data),
+            tipo: r.tipo,
+            competencia: r.competencia,
+            texto: r.texto,
+          }))}
+        />
+      </div>
       <FormAvaliacao
         efetivoId={id}
         nome={pessoa.nome}

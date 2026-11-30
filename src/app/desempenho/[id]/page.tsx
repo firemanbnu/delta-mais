@@ -8,7 +8,8 @@ import { Radar } from "@/components/desempenho/radar";
 import { BotaoImprimir } from "@/components/escala/botao-imprimir";
 import { BotaoLink } from "@/components/ui/link-button";
 import { dataBR } from "@/components/gestao/comum";
-import { historicoAvaliacoes, lerCiclo, listarAvaliados, obterPessoa } from "@/db/desempenho";
+import { historicoAvaliacoes, lerCiclo, listarAvaliados, obterPessoa, registrosDesempenho } from "@/db/desempenho";
+import { RegistrosDesempenho } from "@/components/desempenho/registros";
 import { respostasColegas } from "@/db/desempenho-pares";
 import { exigirGestao } from "@/lib/acesso-gestao";
 import {
@@ -49,11 +50,12 @@ export default async function PainelIndividual({ params, searchParams }: PagePro
   await exigirGestao(`/desempenho/${id}?ciclo=${ciclo}`);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const [pessoa, membros, historico, respostas] = await Promise.all([
+  const [pessoa, membros, historico, respostas, registros] = await Promise.all([
     obterPessoa(id),
     listarAvaliados(ciclo),
     historicoAvaliacoes(id),
     respostasColegas(ciclo),
+    registrosDesempenho(id, ciclo),
   ]);
   if (!pessoa) notFound();
 
@@ -131,6 +133,20 @@ export default async function PainelIndividual({ params, searchParams }: PagePro
           {colegasSuficientes ? "" : ` (a média aparece a partir de ${MIN_RESPOSTAS_COLEGAS})`}.
           {comparar ? " Abaixo da comparação, os painéis usam a visão combinada." : ""}
         </p>
+      </div>
+
+      <div className="mt-5">
+        <RegistrosDesempenho
+          efetivoId={id}
+          ciclo={ciclo}
+          registros={registros.map((r) => ({
+            id: r.id,
+            data: String(r.data),
+            tipo: r.tipo,
+            competencia: r.competencia,
+            texto: r.texto,
+          }))}
+        />
       </div>
 
       {comparar ? (

@@ -1,9 +1,15 @@
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
 
 import { compararNomes } from "../lib/gestao";
 import type { Notas } from "../lib/desempenho";
 import { getDb } from "./index";
-import { avaliacoesDesempenho, efetivo, type AvaliacaoDesempenho, type Efetivo } from "./schema";
+import {
+  avaliacoesDesempenho,
+  desempenhoRegistros,
+  efetivo,
+  type AvaliacaoDesempenho,
+  type Efetivo,
+} from "./schema";
 
 /** A avaliação é só da Equipe Delta. */
 export const EQUIPE_AVALIADA = "DELTA" as const;
@@ -77,4 +83,29 @@ export async function ciclosComAvaliacao(): Promise<number[]> {
     .selectDistinct({ ciclo: avaliacoesDesempenho.ciclo })
     .from(avaliacoesDesempenho);
   return linhas.map((l) => l.ciclo).sort((a, b) => b - a);
+}
+
+/** Fatos anotados (diário de desempenho) de uma pessoa no ciclo, do mais recente ao mais antigo. */
+export async function registrosDesempenho(efetivoId: number, ciclo: number) {
+  return getDb()
+    .select()
+    .from(desempenhoRegistros)
+    .where(and(eq(desempenhoRegistros.efetivoId, efetivoId), eq(desempenhoRegistros.ciclo, ciclo)))
+    .orderBy(desc(desempenhoRegistros.data), desc(desempenhoRegistros.id));
+}
+
+/** Quantos fatos positivos e negativos cada pessoa tem no ciclo. */
+export async function contagemRegistros(ciclo: number) {
+  const linhas = await getDb()
+    .select({ efetivoId: desempenhoRegistros.efetivoId, tipo: desempenhoRegistros.tipo })
+    .from(desempenhoRegistros)
+    .where(eq(desempenhoRegistros.ciclo, ciclo));
+  const mapa = new Map<number, { positivos: number; negativos: number }>();
+  for (const l of linhas) {
+    const c = mapa.get(l.efetivoId) ?? { positivos: 0, negativos: 0 };
+    if (l.tipo === "POSITIVO") c.positivos += 1;
+    else c.negativos += 1;
+    mapa.set(l.efetivoId, c);
+  }
+  return mapa;
 }
