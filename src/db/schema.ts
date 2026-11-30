@@ -480,6 +480,25 @@ export const ptrbaProgramacao = pgTable(
   (t) => [uniqueIndex("ptrba_programacao_data_ordem_idx").on(t.data, t.ordem)],
 );
 
+/**
+ * Rodízio de instrutores de PTR-BA: um assunto por linha com o instrutor do
+ * mês-base. Todo mês os instrutores descem uma linha (o último volta ao
+ * primeiro); os assuntos marcados como fixos não mudam.
+ */
+export const ptrbaRodizio = pgTable("ptrba_rodizio", {
+  numero: integer("numero").primaryKey(),
+  titulo: text("titulo").notNull(),
+  instrutor: text("instrutor"),
+  fixo: boolean("fixo").notNull().default(false),
+  atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Mês ao qual os instrutores gravados em `ptrba_rodizio` se referem (uma linha só). */
+export const ptrbaRodizioBase = pgTable("ptrba_rodizio_base", {
+  id: integer("id").primaryKey(),
+  mes: date("mes").notNull(),
+});
+
 /** E-mails do Gmail da equipe, copiados por uma tarefa agendada do Claude. */
 export const painelEmails = pgTable(
   "painel_emails",
