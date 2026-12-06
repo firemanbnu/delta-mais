@@ -3,8 +3,8 @@ import { CloudRain, Eye, Thermometer, TriangleAlert, Wind } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { direcaoCardeal, LOCAL_AEROPORTO, type CondicoesAeroporto } from "@/lib/clima-aeroporto";
 
-/** Canal oficial da Defesa Civil de SC (link encontrado em fonte pública). */
-const CANAL_DEFESA_CIVIL = "https://www.whatsapp.com/channel/0029VagXA5V3GJP04QTwmx0j";
+/** Página oficial de alertas da Defesa Civil de SC. */
+const PAGINA_ALERTAS = "https://www.defesacivil.sc.gov.br/alerta/";
 
 export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) {
   const vento = clima?.vento !== null && clima?.vento !== undefined;
@@ -91,12 +91,12 @@ export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) 
             Defesa Civil de SC ou o SMS 40199.
           </p>
           <a
-            href={CANAL_DEFESA_CIVIL}
+            href={PAGINA_ALERTAS}
             target="_blank"
             rel="noreferrer"
             className="mt-2 inline-block text-xs text-primary underline-offset-4 hover:underline"
           >
-            Abrir canal oficial da Defesa Civil de SC
+            Abrir alertas da Defesa Civil de SC
           </a>
         </div>
       </CardContent>
