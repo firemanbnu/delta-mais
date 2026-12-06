@@ -76,9 +76,6 @@ export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) 
               </li>
             </ul>
 
-            {clima.metarBruto ? (
-              <p className="break-all font-mono text-[11px] text-muted-foreground">{clima.metarBruto}</p>
-            ) : null}
           </>
         )}
 
