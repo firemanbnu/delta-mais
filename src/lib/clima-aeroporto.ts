@@ -211,11 +211,12 @@ export async function condicoesDoAeroporto(): Promise<CondicoesAeroporto | null>
   let direcaoVento: number | null = c ? Math.round(c.wind_direction_10m) : null;
   let unidadeVento: "kt" | "km/h" = "km/h";
   let medidoEm = horaMedida;
-  if (metar && metar.wspd !== null) {
+  if (metar && typeof metar.wspd === "number") {
     fonteVento = "METAR";
     unidadeVento = "kt";
     vento = metar.wspd;
-    rajada = metar.wgst;
+    // A NOAA omite o campo quando não há rajada; normaliza para null.
+    rajada = typeof metar.wgst === "number" ? metar.wgst : null;
     direcaoVento = dirMetar;
     medidoEm = horaDoMetar(metar.reportTime);
   }
