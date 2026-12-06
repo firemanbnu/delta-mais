@@ -1,10 +1,10 @@
 import { CloudRain, Eye, Thermometer, TriangleAlert, Wind } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { LOCAL_AEROPORTO, type CondicoesAeroporto } from "@/lib/clima-aeroporto";
+import { direcaoCardeal, LOCAL_AEROPORTO, type CondicoesAeroporto } from "@/lib/clima-aeroporto";
 
-/** Canal oficial da Defesa Civil de SC (link encontrado em fonte pública). */
-const CANAL_DEFESA_CIVIL = "https://www.whatsapp.com/channel/0029VagXA5V3GJP04QTwmx0j";
+/** Página oficial de alertas da Defesa Civil de SC. */
+const PAGINA_ALERTAS = "https://www.defesacivil.sc.gov.br/alerta/";
 
 export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) {
   const vento = clima?.vento !== null && clima?.vento !== undefined;
@@ -34,22 +34,15 @@ export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) 
               ) : null}
             </div>
 
-            <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-3">
-              <span className="block text-xs text-muted-foreground">Cabeceira sugerida pelo vento (estimativa)</span>
+            <div>
+              <span className="block text-xs text-muted-foreground">Cabeceira sugerida pelo vento</span>
               {clima.cabeceiraSugerida ? (
-                <>
-                  <p className="text-lg font-semibold">RWY {clima.cabeceiraSugerida.cabeceira}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Componente de frente {clima.cabeceiraSugerida.componenteVento} kt · travesso{" "}
-                    {clima.cabeceiraSugerida.componenteTravesso} kt
-                  </p>
-                </>
+                <p className="text-lg font-semibold text-green-700 dark:text-[#39ff14]">
+                  RWY {clima.cabeceiraSugerida.cabeceira}
+                </p>
               ) : (
-                <p className="text-sm">Vento fraco ou sem dado; não há preferência pelo vento.</p>
+                <p className="text-sm text-muted-foreground">Vento fraco: sem sugestão.</p>
               )}
-              <p className="mt-2 text-xs text-muted-foreground">
-                Não é a cabeceira em uso. Confirme no ATIS ou com a torre. Pista: 08/26.
-              </p>
             </div>
 
             <ul className="grid grid-cols-2 gap-2">
@@ -57,7 +50,7 @@ export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) 
                 <span className="block text-xs text-muted-foreground">Vento</span>
                 <span className="font-medium">
                   {vento
-                    ? `${clima.vento} ${unidade}${clima.direcaoVento !== null ? ` de ${clima.direcaoVento}°` : ""}`
+                    ? `${clima.vento} ${unidade}${clima.direcaoVento !== null ? ` de ${direcaoCardeal(clima.direcaoVento)}` : ""}`
                     : "—"}
                 </span>
               </li>
@@ -98,12 +91,12 @@ export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) 
             Defesa Civil de SC ou o SMS 40199.
           </p>
           <a
-            href={CANAL_DEFESA_CIVIL}
+            href={PAGINA_ALERTAS}
             target="_blank"
             rel="noreferrer"
             className="mt-2 inline-block text-xs text-primary underline-offset-4 hover:underline"
           >
-            Abrir canal oficial da Defesa Civil de SC
+            Abrir alertas da Defesa Civil de SC
           </a>
         </div>
       </CardContent>

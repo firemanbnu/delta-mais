@@ -43,7 +43,16 @@ const TEMPO: Record<number, string> = {
   99: "Trovoada com granizo forte",
 };
 
-const DIRECOES = ["N", "NE", "L", "SE", "S", "SO", "O", "NO"] as const;
+const DIRECOES = [
+  "norte",
+  "nordeste",
+  "leste",
+  "sudeste",
+  "sul",
+  "sudoeste",
+  "oeste",
+  "noroeste",
+] as const;
 
 export function direcaoCardeal(graus: number): string {
   return DIRECOES[Math.round((((graus % 360) + 360) % 360) / 45) % 8];
