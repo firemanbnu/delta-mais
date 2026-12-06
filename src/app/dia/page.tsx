@@ -11,6 +11,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 
+import { ClimaAeroporto } from "@/components/painel-dia/clima-aeroporto";
 import { EditarPtrba } from "@/components/painel-dia/editar-ptrba";
 import { TrocasDaNoite } from "@/components/painel-dia/trocas";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,7 @@ import {
   plantoesDoPainel,
   programaPtrba,
 } from "@/lib/painel-dia";
+import { condicoesDoAeroporto } from "@/lib/clima-aeroporto";
 import { SLOTS_RADIO } from "@/lib/radio";
 
 export const dynamic = "force-dynamic";
@@ -102,6 +104,8 @@ export default async function PainelDoDia({
   );
   const radioDoMes = (data: string) => radiosPorMes[meses.indexOf(data.slice(0, 7))] ?? null;
 
+  const clima = await condicoesDoAeroporto();
+
   // Afastamentos que valem em alguma das noites exibidas.
   const ausentesDoPeriodo = ausencias.filter((a) => a.inicio <= ultimo && a.fim >= primeiro);
   const emailSinc = sinc.get("gmail");
@@ -129,7 +133,11 @@ export default async function PainelDoDia({
         const radio = radioDoMes(p.data);
         const noiteRadio = radio?.noites.find((n) => n.data === p.data) ?? null;
         return (
-          <section key={p.data} aria-label="Plantão" className="mt-5 grid gap-4 lg:grid-cols-2">
+          <section
+            key={p.data}
+            aria-label="Plantão"
+            className={`mt-5 grid gap-4 ${i === 0 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}
+          >
             <Card className={i === 0 ? "border-orange-500/50 ring-1 ring-orange-500/20" : undefined}>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between gap-2">
@@ -234,6 +242,8 @@ export default async function PainelDoDia({
                 ) : null}
               </CardContent>
             </Card>
+
+            {i === 0 ? <ClimaAeroporto clima={clima} /> : null}
           </section>
         );
       })}
