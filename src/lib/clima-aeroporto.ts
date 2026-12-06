@@ -1,7 +1,7 @@
 /**
  * Condições atuais do Aeroporto de Navegantes (SBNF) para o painel do dia.
- * Fonte: Open-Meteo (sem chave para uso não comercial). A consulta é feita a
- * cada abertura do painel, sem cache.
+ * Vento e observação: METAR oficial (NOAA, aviationweather.gov), com a Open-Meteo
+ * como reserva. A consulta é feita a cada abertura do painel, sem cache.
  */
 
 /** Coordenadas aproximadas do SBNF; conferir antes de usar em operação. */
@@ -49,21 +49,93 @@ export function direcaoCardeal(graus: number): string {
   return DIRECOES[Math.round((((graus % 360) + 360) % 360) / 45) % 8];
 }
 
+/**
+ * Pista do SBNF. Fontes conflitam entre 07/25 e 08/26; usa-se 08/26, cujos
+ * rumos verdadeiros (58° e 238°) batem com as coordenadas das cabeceiras.
+ * Estimativa pelo vento, não é a cabeceira em uso oficial.
+ */
+export const CABECEIRAS = [
+  { nome: "08", rumo: 58 },
+  { nome: "26", rumo: 238 },
+] as const;
+
+export type EstimativaCabeceira = {
+  cabeceira: string;
+  componenteVento: number;
+  componenteTravesso: number;
+};
+
+/** Cabeceira sugerida pelo vento: a de maior componente de vento de frente. */
+export function cabeceiraPeloVento(direcao: number, velocidade: number): EstimativaCabeceira {
+  const estimativas = CABECEIRAS.map((c) => {
+    const angulo = ((direcao - c.rumo) * Math.PI) / 180;
+    return {
+      cabeceira: c.nome,
+      componenteVento: Math.round(velocidade * Math.cos(angulo)),
+      componenteTravesso: Math.round(Math.abs(velocidade * Math.sin(angulo))),
+    };
+  });
+  return estimativas.reduce((melhor, atual) =>
+    atual.componenteVento > melhor.componenteVento ? atual : melhor,
+  );
+}
+
 export type CondicoesAeroporto = {
-  /** Horário em que a Open-Meteo mediu, no fuso de São Paulo. */
+  /** Horário da observação ou da medição, no formato HH:MM. */
   medidoEm: string;
-  temperatura: number;
-  umidade: number;
-  vento: number;
-  rajada: number;
-  direcaoVento: number;
+  /** De onde veio o vento: METAR oficial ou Open-Meteo (reserva). */
+  fonteVento: "METAR" | "Open-Meteo";
+  /** Vento em nós (METAR) ou km/h (Open-Meteo, na reserva). */
+  unidadeVento: "kt" | "km/h";
+  temperatura: number | null;
+  umidade: number | null;
+  vento: number | null;
+  rajada: number | null;
+  direcaoVento: number | null;
   precipitacao: number;
   tempo: string;
   /** Menor visibilidade prevista para as próximas 6 horas, em km. */
   visibilidadeMinKm: number | null;
   /** Maior probabilidade de precipitação nas próximas 6 horas, em %. */
   probChuvaProx6h: number | null;
+  /** Estimativa de cabeceira pelo vento, ou `null` se o vento for calmo ou desconhecido. */
+  cabeceiraSugerida: EstimativaCabeceira | null;
+  /** Texto bruto do METAR, quando disponível. */
+  metarBruto: string | null;
 };
+
+type MetarNoaa = {
+  rawOb: string;
+  reportTime: string;
+  wdir: number | string | null;
+  wspd: number | null;
+  wgst: number | null;
+  visib?: string | number | null;
+};
+
+/** METAR mais recente do SBNF na NOAA. `null` se a consulta falhar. */
+async function metarDoAeroporto(): Promise<MetarNoaa | null> {
+  try {
+    const res = await fetch("https://aviationweather.gov/api/data/metar?ids=SBNF&format=json", {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const lista = (await res.json()) as MetarNoaa[];
+    return lista[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function horaDoMetar(reportTime: string): string {
+  // reportTime vem em UTC; mostra no horário de Brasília (UTC-3).
+  const data = new Date(reportTime.replace(" ", "T") + (reportTime.includes("Z") ? "" : "Z"));
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(data);
+}
 
 type RespostaOpenMeteo = {
   current: {
@@ -96,31 +168,68 @@ export async function condicoesDoAeroporto(): Promise<CondicoesAeroporto | null>
     wind_speed_unit: "kmh",
   }).toString();
 
+  let dados: RespostaOpenMeteo | null = null;
   try {
     const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) return null;
-    const dados = (await res.json()) as RespostaOpenMeteo;
-    const c = dados.current;
+    if (res.ok) dados = (await res.json()) as RespostaOpenMeteo;
+  } catch {
+    dados = null;
+  }
 
-    // As próximas 6 horas a partir da medição atual.
+  const metar = await metarDoAeroporto();
+  if (!dados && !metar) return null;
+
+  const c = dados?.current ?? null;
+  const horaMedida = c ? c.time.slice(11, 16) : "—";
+
+  // Chuva e visibilidade previstas vêm da Open-Meteo.
+  let visibilidadeMinKm: number | null = null;
+  let probChuvaProx6h: number | null = null;
+  if (dados && c) {
     const idx = dados.hourly.time.findIndex((t) => t >= c.time);
     const inicio = idx < 0 ? 0 : idx;
     const visib = dados.hourly.visibility.slice(inicio, inicio + 6);
     const chuva = dados.hourly.precipitation_probability.slice(inicio, inicio + 6);
-
-    return {
-      medidoEm: c.time,
-      temperatura: Math.round(c.temperature_2m),
-      umidade: Math.round(c.relative_humidity_2m),
-      vento: Math.round(c.wind_speed_10m),
-      rajada: Math.round(c.wind_gusts_10m),
-      direcaoVento: Math.round(c.wind_direction_10m),
-      precipitacao: c.precipitation,
-      tempo: TEMPO[c.weather_code] ?? "Sem descrição",
-      visibilidadeMinKm: visib.length ? Math.round((Math.min(...visib) / 1000) * 10) / 10 : null,
-      probChuvaProx6h: chuva.length ? Math.max(...chuva) : null,
-    };
-  } catch {
-    return null;
+    visibilidadeMinKm = visib.length ? Math.round((Math.min(...visib) / 1000) * 10) / 10 : null;
+    probChuvaProx6h = chuva.length ? Math.max(...chuva) : null;
   }
+
+  // Vento: METAR oficial primeiro, Open-Meteo como reserva.
+  const dirMetar = typeof metar?.wdir === "number" ? metar.wdir : null;
+  let fonteVento: "METAR" | "Open-Meteo" = "Open-Meteo";
+  let vento: number | null = c ? Math.round(c.wind_speed_10m) : null;
+  let rajada: number | null = c ? Math.round(c.wind_gusts_10m) : null;
+  let direcaoVento: number | null = c ? Math.round(c.wind_direction_10m) : null;
+  let unidadeVento: "kt" | "km/h" = "km/h";
+  let medidoEm = horaMedida;
+  if (metar && metar.wspd !== null) {
+    fonteVento = "METAR";
+    unidadeVento = "kt";
+    vento = metar.wspd;
+    rajada = metar.wgst;
+    direcaoVento = dirMetar;
+    medidoEm = horaDoMetar(metar.reportTime);
+  }
+
+  const cabeceiraSugerida =
+    direcaoVento !== null && vento !== null && vento >= 3
+      ? cabeceiraPeloVento(direcaoVento, unidadeVento === "kt" ? vento : vento / 1.852)
+      : null;
+
+  return {
+    medidoEm,
+    fonteVento,
+    unidadeVento,
+    temperatura: c ? Math.round(c.temperature_2m) : null,
+    umidade: c ? Math.round(c.relative_humidity_2m) : null,
+    vento,
+    rajada,
+    direcaoVento,
+    precipitacao: c ? c.precipitation : 0,
+    tempo: c ? (TEMPO[c.weather_code] ?? "Sem descrição") : "Sem descrição",
+    visibilidadeMinKm,
+    probChuvaProx6h,
+    cabeceiraSugerida,
+    metarBruto: metar?.rawOb ?? null,
+  };
 }
