@@ -34,22 +34,15 @@ export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) 
               ) : null}
             </div>
 
-            <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-3">
-              <span className="block text-xs text-muted-foreground">Cabeceira sugerida pelo vento (estimativa)</span>
+            <div>
+              <span className="block text-xs text-muted-foreground">Cabeceira sugerida pelo vento</span>
               {clima.cabeceiraSugerida ? (
-                <>
-                  <p className="text-lg font-semibold">RWY {clima.cabeceiraSugerida.cabeceira}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Componente de frente {clima.cabeceiraSugerida.componenteVento} kt · travesso{" "}
-                    {clima.cabeceiraSugerida.componenteTravesso} kt
-                  </p>
-                </>
+                <p className="text-lg font-semibold text-green-700 dark:text-[#39ff14]">
+                  RWY {clima.cabeceiraSugerida.cabeceira}
+                </p>
               ) : (
-                <p className="text-sm">Vento fraco ou sem dado; não há preferência pelo vento.</p>
+                <p className="text-sm text-muted-foreground">Vento fraco: sem sugestão.</p>
               )}
-              <p className="mt-2 text-xs text-muted-foreground">
-                Não é a cabeceira em uso. Confirme no ATIS ou com a torre. Pista: 08/26.
-              </p>
             </div>
 
             <ul className="grid grid-cols-2 gap-2">
