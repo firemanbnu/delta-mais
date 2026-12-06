@@ -4,6 +4,7 @@ import {
   CalendarClock,
   ChevronRight,
   Moon,
+  Radio as IconeRadio,
   TriangleAlert,
   UserRoundPlus,
   Users,
@@ -24,11 +25,13 @@ import {
   listarPessoas,
   lerConfiguracoes,
   montarEscala,
+  montarEscalaRadio,
   periodoVigente,
   semearPostos,
 } from "@/db/repositorio";
 import { FUNCOES, ROTULO_UNIDADE, type Funcao, type Unidade } from "@/lib/dominio";
 import {
+  DIAS_SEMANA,
   ehNoiteDeServico,
   formatarDataBR,
   paraISO,
@@ -36,6 +39,7 @@ import {
   rotuloMesCurto,
   somarDias,
 } from "@/lib/calendario";
+import { POSTO_COMUNICACAO, SLOTS_RADIO, rotuloSlot } from "@/lib/radio";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Painel do plantão" };
@@ -62,6 +66,16 @@ export default async function Painel() {
     config.noiteDeServico,
   );
   const nomesPorId = new Map(escala?.pessoas.map((p) => [p.id, p.nome]) ?? []);
+
+  // Escala de rádio da noite de referência: a de hoje se a equipe está de plantão,
+  // senão a próxima noite de serviço.
+  const dataRadio = emServico ? hoje : proxima;
+  const dataRadioISO = paraISO(dataRadio);
+  const radioDoDia = await montarEscalaRadio({
+    ano: dataRadio.getFullYear(),
+    mes: dataRadio.getMonth() + 1,
+  });
+  const noiteRadio = radioDoDia?.noites.find((n) => n.data === dataRadioISO) ?? null;
 
   const porFuncao = FUNCOES.map((funcao) => ({
     funcao,
@@ -217,6 +231,64 @@ export default async function Painel() {
             </CardContent>
           </Card>
         </div>
+      </section>
+
+      <section className="mt-6" aria-labelledby="escala-radio-dia">
+        <Card>
+          <CardHeader>
+            <CardTitle id="escala-radio-dia" className="flex items-center gap-2">
+              <IconeRadio className="size-4" aria-hidden />
+              Escala de rádio do dia
+            </CardTitle>
+            <CardDescription>
+              {DIAS_SEMANA[dataRadio.getDay()]}, {formatarDataBR(dataRadioISO)} ·{" "}
+              {emServico ? "plantão de hoje" : "próxima noite de serviço"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!noiteRadio ? (
+              <p className="text-sm text-muted-foreground">
+                Esta noite ainda não tem escala de rádio.
+              </p>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {SLOTS_RADIO.map((slot) => {
+                  const fixo = slot.bloco === "FIXO";
+                  const celula = noiteRadio.slots[slot.id];
+                  let nome = "—";
+                  let obs: string | null = null;
+                  if (fixo) {
+                    nome = radioDoDia?.comunicacao?.nome ?? "—";
+                    obs = POSTO_COMUNICACAO;
+                  } else if (celula?.cobertura) {
+                    nome = celula.cobertura.nome;
+                    obs = `ferista · ${radioDoDia?.nomesPorId[celula.pessoaId] ?? "—"}`;
+                  } else if (celula) {
+                    nome = radioDoDia?.nomesPorId[celula.pessoaId] ?? "—";
+                    obs = `anel ${slot.posicaoNoAnel! + 1}`;
+                  }
+                  const ausente = celula ? radioDoDia?.ausentes.includes(celula.pessoaId) : false;
+                  return (
+                    <li
+                      key={slot.id}
+                      className={`rounded-lg border p-3 ${fixo ? "bg-muted/40" : ""} ${
+                        ausente && !celula?.cobertura ? "border-amber-500/60 bg-amber-500/10" : ""
+                      }`}
+                    >
+                      <span className="block font-mono text-xs text-muted-foreground">
+                        {rotuloSlot(slot)}
+                      </span>
+                      <span className="mt-1 block truncate text-sm font-medium">{nome}</span>
+                      {obs ? (
+                        <span className="block text-[10px] text-muted-foreground">{obs}</span>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       </section>
 
       <section className="mt-6">
