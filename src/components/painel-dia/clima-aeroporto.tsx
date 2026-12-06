@@ -1,7 +1,7 @@
 import { CloudRain, Eye, Thermometer, TriangleAlert, Wind } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { LOCAL_AEROPORTO, type CondicoesAeroporto } from "@/lib/clima-aeroporto";
+import { direcaoCardeal, LOCAL_AEROPORTO, type CondicoesAeroporto } from "@/lib/clima-aeroporto";
 
 /** Canal oficial da Defesa Civil de SC (link encontrado em fonte pública). */
 const CANAL_DEFESA_CIVIL = "https://www.whatsapp.com/channel/0029VagXA5V3GJP04QTwmx0j";
@@ -57,7 +57,7 @@ export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) 
                 <span className="block text-xs text-muted-foreground">Vento</span>
                 <span className="font-medium">
                   {vento
-                    ? `${clima.vento} ${unidade}${clima.direcaoVento !== null ? ` de ${clima.direcaoVento}°` : ""}`
+                    ? `${clima.vento} ${unidade}${clima.direcaoVento !== null ? ` de ${direcaoCardeal(clima.direcaoVento)}` : ""}`
                     : "—"}
                 </span>
               </li>
