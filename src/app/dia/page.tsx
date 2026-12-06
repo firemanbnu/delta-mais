@@ -7,6 +7,7 @@ import {
   Mail,
   Moon,
   Plus,
+  Radio as IconeRadio,
   Stethoscope,
 } from "lucide-react";
 
@@ -22,7 +23,7 @@ import {
   sincronizacoes,
   trocasEntre,
 } from "@/db/painel-dia";
-import { lerConfiguracoes } from "@/db/repositorio";
+import { lerConfiguracoes, montarEscalaRadio } from "@/db/repositorio";
 import { exigirGestao } from "@/lib/acesso-gestao";
 import { DIAS_SEMANA, formatarDataBR, paraData, paraISO, somarDias } from "@/lib/calendario";
 import { ROTULOS_AUSENCIA } from "@/lib/dominio";
@@ -30,10 +31,10 @@ import {
   FUSO_PLANTAO,
   ROTULO_SITUACAO_PLANTAO,
   agoraNoFuso,
-  ausenteNaNoite,
   plantoesDoPainel,
   programaPtrba,
 } from "@/lib/painel-dia";
+import { POSTO_COMUNICACAO, SLOTS_RADIO, rotuloSlot } from "@/lib/radio";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Painel do dia" };
@@ -58,8 +59,15 @@ const COR_AUSENCIA: Record<string, string> = {
   DISPENSA: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
 };
 
-export default async function PainelDoDia() {
+export default async function PainelDoDia({
+  searchParams,
+}: {
+  searchParams: Promise<{ proximos?: string }>;
+}) {
   await exigirGestao("/dia");
+  // Por padrão só o plantão atual ou o próximo; ?proximos=1 mostra os 4 seguintes.
+  const { proximos } = await searchParams;
+  const ver = proximos === "1" ? 4 : 1;
 
   const config = await lerConfiguracoes();
   const agora = agoraNoFuso();
@@ -70,6 +78,7 @@ export default async function PainelDoDia() {
     noite: config.noiteDeServico,
     turnoInicio: String(config.turnoInicio),
     turnoFim: String(config.turnoFim),
+    quantidade: ver,
   });
   const datas = plantoes.map((p) => p.data);
   const primeiro = datas[0];
@@ -86,7 +95,15 @@ export default async function PainelDoDia() {
     nomesDaEquipe(),
   ]);
 
-  const atestados = ausencias.filter((a) => a.tipo === "ATESTADO");
+  // Escala de rádio de cada mês que aparece nos plantões exibidos.
+  const meses = Array.from(new Set(datas.map((d) => d.slice(0, 7))));
+  const radiosPorMes = await Promise.all(
+    meses.map((m) => montarEscalaRadio({ ano: Number(m.slice(0, 4)), mes: Number(m.slice(5, 7)) })),
+  );
+  const radioDoMes = (data: string) => radiosPorMes[meses.indexOf(data.slice(0, 7))] ?? null;
+
+  // Afastamentos que valem em alguma das noites exibidas.
+  const ausentesDoPeriodo = ausencias.filter((a) => a.inicio <= ultimo && a.fim >= primeiro);
   const emailSinc = sinc.get("gmail");
   const ptrbaSinc = sinc.get("ptrba");
   const naoLidos = emails.filter((e) => e.naoLido).length;
@@ -101,19 +118,19 @@ export default async function PainelDoDia() {
           <h1 className="text-2xl font-semibold tracking-tight">Painel do dia</h1>
         </div>
         <p className="text-sm text-muted-foreground">
-          Plantão atual e os próximos 3, com PTR-BA, trocas e afastamentos.
+          Plantão atual ou o próximo, com PTR-BA, trocas, rádio e afastamentos.
         </p>
       </header>
 
-      {/* Plantões: atual + 3 próximos */}
-      <section aria-label="Plantões" className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {plantoes.map((p, i) => {
-          const linhas = ptrba.filter((l) => l.data === p.data);
-          const programa = programaPtrba(linhas);
-          const daNoite = trocas.filter((t) => t.data === p.data);
-          const ausentes = ausencias.filter((a) => ausenteNaNoite(a, p.data));
-          return (
-            <Card key={p.data} className={i === 0 ? "border-orange-500/50 ring-1 ring-orange-500/20" : undefined}>
+      {plantoes.map((p, i) => {
+        const linhas = ptrba.filter((l) => l.data === p.data);
+        const programa = programaPtrba(linhas);
+        const daNoite = trocas.filter((t) => t.data === p.data);
+        const radio = radioDoMes(p.data);
+        const noiteRadio = radio?.noites.find((n) => n.data === p.data) ?? null;
+        return (
+          <section key={p.data} aria-label="Plantão" className="mt-5 grid gap-4 lg:grid-cols-2">
+            <Card className={i === 0 ? "border-orange-500/50 ring-1 ring-orange-500/20" : undefined}>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2">
@@ -179,28 +196,72 @@ export default async function PainelDoDia() {
                   />
                 </div>
 
-                <div>
-                  <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    <Stethoscope className="size-3.5" aria-hidden /> Fora nesta noite
-                  </h3>
-                  {ausentes.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Equipe completa.</p>
-                  ) : (
-                    <ul className="flex flex-wrap gap-1.5">
-                      {ausentes.map((a) => (
-                        <li key={a.id} className={`rounded-md px-2 py-0.5 text-xs ${COR_AUSENCIA[a.tipo] ?? ""}`}>
-                          <span className="font-medium">{a.nome}</span> · {ROTULOS_AUSENCIA[a.tipo]}
-                          {a.ferista ? ` (cobre ${a.ferista})` : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
               </CardContent>
             </Card>
-          );
-        })}
-      </section>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <IconeRadio className="size-4" aria-hidden /> Escala de rádio
+                </CardTitle>
+                <CardDescription>
+                  {noiteRadio
+                    ? `Faixas de ${formatarDataBR(p.data)}.`
+                    : "Esta noite ainda não tem escala de rádio."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {noiteRadio ? (
+                  <ul className="grid gap-2 sm:grid-cols-2">
+                    {SLOTS_RADIO.map((slot) => {
+                      const fixo = slot.bloco === "FIXO";
+                      const celula = noiteRadio.slots[slot.id];
+                      let nome = "—";
+                      let obs: string | null = null;
+                      if (fixo) {
+                        nome = radio?.comunicacao?.nome ?? "—";
+                        obs = POSTO_COMUNICACAO;
+                      } else if (celula?.cobertura) {
+                        nome = celula.cobertura.nome;
+                        obs = `ferista · ${radio?.nomesPorId[celula.pessoaId] ?? "—"}`;
+                      } else if (celula) {
+                        nome = radio?.nomesPorId[celula.pessoaId] ?? "—";
+                        obs = `anel ${slot.posicaoNoAnel! + 1}`;
+                      }
+                      const ausente =
+                        celula && !celula.cobertura ? (radio?.ausentes.includes(celula.pessoaId) ?? false) : false;
+                      return (
+                        <li
+                          key={slot.id}
+                          className={`rounded-lg border p-2.5 ${fixo ? "bg-muted/40" : ""} ${
+                            ausente ? "border-amber-500/60 bg-amber-500/10" : ""
+                          }`}
+                        >
+                          <span className="block font-mono text-xs text-muted-foreground">
+                            {rotuloSlot(slot)}
+                          </span>
+                          <span className="block truncate text-sm font-medium">{nome}</span>
+                          {obs ? <span className="block text-[10px] text-muted-foreground">{obs}</span> : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+              </CardContent>
+            </Card>
+          </section>
+        );
+      })}
+
+      <div className="mt-4 flex justify-end">
+        <Link
+          href={ver > 1 ? "/dia" : "/dia?proximos=1"}
+          className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+        >
+          {ver > 1 ? "Mostrar só o plantão atual" : "Ver os próximos dias"}
+        </Link>
+      </div>
+
       {ptrbaSinc ? (
         <p className="mt-2 text-xs text-muted-foreground">
           PTR-BA importado da tabela {ptrbaSinc.detalhe ?? "Escala Delta"} em {quando(ptrbaSinc.atualizadoEm)}.
@@ -208,35 +269,39 @@ export default async function PainelDoDia() {
       ) : null}
 
       <section className="mt-6 grid gap-4 lg:grid-cols-5">
-        {/* Atestados */}
+        {/* Atestados, férias e dispensas que valem na noite exibida */}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Stethoscope className="size-4 text-red-500" aria-hidden /> Atestados
+              <Stethoscope className="size-4 text-red-500" aria-hidden /> Atestados e afastamentos
             </CardTitle>
-            <CardDescription>Últimos 30 dias e os já lançados para frente.</CardDescription>
+            <CardDescription>
+              {ver > 1
+                ? `Entre ${formatarDataBR(primeiro)} e ${formatarDataBR(ultimo)}.`
+                : `Na noite de ${formatarDataBR(primeiro)}.`}
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            {atestados.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum atestado no período.</p>
+            {ausentesDoPeriodo.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Equipe completa.</p>
             ) : (
               <ul className="divide-y text-sm">
-                {atestados.map((a) => {
-                  const vigente = ausenteNaNoite(a, agora.dataISO);
-                  return (
-                    <li key={a.id} className="flex items-start justify-between gap-2 py-2">
-                      <span>
-                        <span className="font-medium">{a.nome}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {formatarDataBR(a.inicio)}
-                          {a.fim !== a.inicio ? ` a ${formatarDataBR(a.fim)}` : ""}
-                          {a.observacoes ? ` · ${a.observacoes}` : ""}
-                        </span>
+                {ausentesDoPeriodo.map((a) => (
+                  <li key={a.id} className="flex items-start justify-between gap-2 py-2">
+                    <span>
+                      <span className="font-medium">{a.nome}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {formatarDataBR(a.inicio)}
+                        {a.fim !== a.inicio ? ` a ${formatarDataBR(a.fim)}` : ""}
+                        {a.observacoes ? ` · ${a.observacoes}` : ""}
+                        {a.ferista ? ` · cobre ${a.ferista}` : ""}
                       </span>
-                      {vigente ? <Badge variant="destructive">Em vigor</Badge> : null}
-                    </li>
-                  );
-                })}
+                    </span>
+                    <Badge className={COR_AUSENCIA[a.tipo] ?? ""} variant="outline">
+                      {ROTULOS_AUSENCIA[a.tipo]}
+                    </Badge>
+                  </li>
+                ))}
               </ul>
             )}
             <Link
