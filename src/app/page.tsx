@@ -74,31 +74,44 @@ export default async function Entrada() {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 py-10 md:py-14">
       <header>
-        <p className="text-sm text-muted-foreground">SESCINC SBNF · Equipe Delta</p>
-        <h1 className="text-2xl font-semibold tracking-tight">No que você vai trabalhar?</h1>
+        <span
+          className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${
+            emServico
+              ? "bg-orange-500/15 text-orange-600 dark:text-orange-300"
+              : "bg-secondary text-muted-foreground"
+          }`}
+        >
+          <span
+            className={`size-1.5 rounded-full ${emServico ? "animate-pulse bg-orange-500" : "bg-muted-foreground"}`}
+            aria-hidden
+          />
+          {emServico ? "Equipe Delta de plantão hoje" : `Próxima noite de serviço: ${formatarDataBR(proxima)}`}
+        </span>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight md:text-4xl">No que você vai trabalhar?</h1>
+        <p className="mt-2 text-muted-foreground">SESCINC SBNF · Equipe Delta</p>
       </header>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {areas.map(({ href, titulo, descricao, detalhe, icone: Icone, cor }) => (
           <Link
             key={href}
             href={href}
-            className="group flex flex-col rounded-xl border bg-card p-5 transition-colors hover:border-foreground/30 hover:bg-secondary/40"
+            className="group flex flex-col rounded-2xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lg"
           >
-            <span className={`flex size-11 items-center justify-center rounded-lg ${cor}`}>
+            <span className={`flex size-12 items-center justify-center rounded-xl ring-1 ring-inset ring-current/15 ${cor}`}>
               <Icone className="size-6" aria-hidden />
             </span>
-            <span className="mt-4 flex items-center gap-1 text-lg font-semibold">
+            <span className="mt-5 flex items-center gap-1 text-lg font-semibold">
               {titulo}
               <ChevronRight
-                className="size-4 transition-transform group-hover:translate-x-0.5"
+                className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
                 aria-hidden
               />
             </span>
-            <span className="mt-1 text-sm text-muted-foreground">{descricao}</span>
-            <span className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{descricao}</span>
+            <span className="mt-5 flex items-center gap-1.5 border-t pt-4 text-xs text-muted-foreground">
               {href !== "/plantao" ? <Lock className="size-3" aria-hidden /> : null}
               {detalhe}
             </span>
