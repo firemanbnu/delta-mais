@@ -34,7 +34,7 @@ import {
   plantoesDoPainel,
   programaPtrba,
 } from "@/lib/painel-dia";
-import { POSTO_COMUNICACAO, SLOTS_RADIO, rotuloSlot } from "@/lib/radio";
+import { SLOTS_RADIO } from "@/lib/radio";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Painel do dia" };
@@ -212,36 +212,21 @@ export default async function PainelDoDia({
               </CardHeader>
               <CardContent>
                 {noiteRadio ? (
-                  <ul className="grid gap-2 sm:grid-cols-2">
+                  <ul className="space-y-1.5 text-sm">
                     {SLOTS_RADIO.map((slot) => {
-                      const fixo = slot.bloco === "FIXO";
                       const celula = noiteRadio.slots[slot.id];
                       let nome = "—";
-                      let obs: string | null = null;
-                      if (fixo) {
-                        nome = radio?.comunicacao?.nome ?? "—";
-                        obs = POSTO_COMUNICACAO;
-                      } else if (celula?.cobertura) {
-                        nome = celula.cobertura.nome;
-                        obs = `ferista · ${radio?.nomesPorId[celula.pessoaId] ?? "—"}`;
-                      } else if (celula) {
-                        nome = radio?.nomesPorId[celula.pessoaId] ?? "—";
-                        obs = `anel ${slot.posicaoNoAnel! + 1}`;
-                      }
+                      if (slot.bloco === "FIXO") nome = radio?.comunicacao?.nome ?? "—";
+                      else if (celula?.cobertura) nome = celula.cobertura.nome;
+                      else if (celula) nome = radio?.nomesPorId[celula.pessoaId] ?? "—";
                       const ausente =
                         celula && !celula.cobertura ? (radio?.ausentes.includes(celula.pessoaId) ?? false) : false;
                       return (
                         <li
                           key={slot.id}
-                          className={`rounded-lg border p-2.5 ${fixo ? "bg-muted/40" : ""} ${
-                            ausente ? "border-amber-500/60 bg-amber-500/10" : ""
-                          }`}
+                          className={`rounded px-1.5 py-0.5 ${ausente ? "bg-amber-500/10" : ""}`}
                         >
-                          <span className="block font-mono text-xs text-muted-foreground">
-                            {rotuloSlot(slot)}
-                          </span>
-                          <span className="block truncate text-sm font-medium">{nome}</span>
-                          {obs ? <span className="block text-[10px] text-muted-foreground">{obs}</span> : null}
+                          <span className="font-medium">{nome}</span> das {slot.inicio} às {slot.fim}
                         </li>
                       );
                     })}
