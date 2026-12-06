@@ -48,7 +48,7 @@ export function ClimaAeroporto({ clima }: { clima: CondicoesAeroporto | null }) 
                 <p className="text-sm">Vento fraco ou sem dado; não há preferência pelo vento.</p>
               )}
               <p className="mt-2 text-xs text-muted-foreground">
-                Não é a cabeceira em uso. Confirme no ATIS ou com a torre. A pista da estimativa é 08/26; há fontes com 07/25.
+                Não é a cabeceira em uso. Confirme no ATIS ou com a torre. Pista: 08/26.
               </p>
             </div>
 

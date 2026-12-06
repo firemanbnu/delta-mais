@@ -50,9 +50,9 @@ export function direcaoCardeal(graus: number): string {
 }
 
 /**
- * Pista do SBNF. Fontes conflitam entre 07/25 e 08/26; usa-se 08/26, cujos
- * rumos verdadeiros (58° e 238°) batem com as coordenadas das cabeceiras.
- * Estimativa pelo vento, não é a cabeceira em uso oficial.
+ * Pista do SBNF: 08/26, confirmada pelo responsável. Os rumos verdadeiros
+ * (58° e 238°) batem com as coordenadas das cabeceiras. A estimativa pelo
+ * vento não é a cabeceira em uso oficial.
  */
 export const CABECEIRAS = [
   { nome: "08", rumo: 58 },
