@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTheme } from "next-themes";
+import { useSyncExternalStore } from "react";
 import {
   BookCheck,
   CalendarDays,
@@ -11,6 +13,8 @@ import {
   FileCheck2,
   Flame,
   House,
+  Moon,
+  Sun,
   LayoutDashboard,
   Sunrise,
   GraduationCap,
@@ -60,6 +64,28 @@ function itemAtivo(pathname: string, href: string, itens: readonly { href: strin
   return !itens.some((i) => i.href !== href && i.href.startsWith(href) && pathname.startsWith(i.href));
 }
 
+/** Alterna entre o tema escuro e o claro. Renderiza só depois de montar, para não divergir do servidor. */
+function AlternarTema() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const montado = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const escuro = !montado || resolvedTheme !== "light";
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(escuro ? "light" : "dark")}
+      aria-label={escuro ? "Mudar para o tema claro" : "Mudar para o tema escuro"}
+      title={escuro ? "Tema claro" : "Tema escuro"}
+      className="ml-auto flex size-9 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground transition-colors hover:text-foreground md:ml-0"
+    >
+      {escuro ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
+    </button>
+  );
+}
+
 export function Navegacao() {
   const pathname = usePathname();
   const naGestao = pathname.startsWith("/gestao");
@@ -81,34 +107,39 @@ export function Navegacao() {
   // Link de formulário enviado aos colegas: nenhuma navegação para o resto do sistema.
   if (pathname.startsWith("/avaliar")) return null;
 
+  const area = noDia
+    ? "Painel do dia"
+    : noDesempenho
+      ? "Avaliação de desempenho"
+      : naGestao
+        ? "Gestão do efetivo"
+        : "Plantão noturno 12x36";
+
   return (
-    <header className="sem-impressao sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-6">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <Flame className="size-5 text-orange-500" aria-hidden />
-          <span>
-            Delta Mais
-            <span className="ml-2 hidden text-xs font-normal text-muted-foreground sm:inline">
-              {noDia
-                ? "painel do dia"
-                : noDesempenho
-                ? "avaliação de desempenho"
-                : naGestao
-                  ? "gestão do efetivo"
-                  : "plantão noturno 12x36"}
+    <header className="sem-impressao sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:gap-5">
+        <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-400 text-white shadow-sm shadow-orange-500/30">
+              <Flame className="size-5" aria-hidden />
             </span>
-          </span>
-        </Link>
+            <span className="leading-tight">
+              <span className="block font-semibold tracking-tight">Delta Mais</span>
+              <span className="hidden text-xs text-muted-foreground sm:block">{area}</span>
+            </span>
+          </Link>
+          <AlternarTema />
+        </div>
 
         {naEntrada ? null : (
           /* No celular o menu fica numa linha só e rola para o lado. */
           <nav
             aria-label="Principal"
-            className="-mx-4 flex items-center gap-1 overflow-x-auto px-4 text-sm [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+            className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 text-sm [scrollbar-width:none] md:mx-0 md:ml-auto md:flex-wrap md:justify-end md:overflow-visible md:px-0"
           >
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             >
               <House className="size-4" aria-hidden />
               Início
@@ -120,10 +151,10 @@ export function Navegacao() {
                   key={href}
                   href={href}
                   aria-current={ativo ? "page" : undefined}
-                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 transition-colors ${
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 transition-colors ${
                     ativo
-                      ? "bg-secondary font-medium text-secondary-foreground"
-                      : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                      ? "bg-primary/15 font-medium text-primary"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                   }`}
                 >
                   <Icone className="size-4" aria-hidden />
