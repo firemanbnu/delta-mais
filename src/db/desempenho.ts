@@ -85,13 +85,17 @@ export async function ciclosComAvaliacao(): Promise<number[]> {
   return linhas.map((l) => l.ciclo).sort((a, b) => b - a);
 }
 
-/** Fatos anotados (diário de desempenho) de uma pessoa no ciclo, do mais recente ao mais antigo. */
-export async function registrosDesempenho(efetivoId: number, ciclo: number) {
+/**
+ * Todos os fatos anotados (diário de desempenho) da pessoa, em todos os ciclos,
+ * do mais recente ao mais antigo. O ciclo atual vem junto com o histórico, para
+ * que a próxima avaliação use o que foi anotado nos ciclos anteriores.
+ */
+export async function registrosDesempenho(efetivoId: number) {
   return getDb()
     .select()
     .from(desempenhoRegistros)
-    .where(and(eq(desempenhoRegistros.efetivoId, efetivoId), eq(desempenhoRegistros.ciclo, ciclo)))
-    .orderBy(desc(desempenhoRegistros.data), desc(desempenhoRegistros.id));
+    .where(eq(desempenhoRegistros.efetivoId, efetivoId))
+    .orderBy(desc(desempenhoRegistros.ciclo), desc(desempenhoRegistros.data), desc(desempenhoRegistros.id));
 }
 
 /** Quantos fatos positivos e negativos cada pessoa tem no ciclo. */

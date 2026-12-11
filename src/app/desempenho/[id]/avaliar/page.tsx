@@ -20,7 +20,7 @@ export default async function Avaliar({ params, searchParams }: PageProps<"/dese
   const [pessoa, historico, registros] = await Promise.all([
     obterPessoa(id),
     historicoAvaliacoes(id),
-    registrosDesempenho(id, ciclo),
+    registrosDesempenho(id),
   ]);
   if (!pessoa) notFound();
   const atual = historico.find((h) => h.ciclo === ciclo) ?? null;
@@ -45,6 +45,7 @@ export default async function Avaliar({ params, searchParams }: PageProps<"/dese
           compacto
           registros={registros.map((r) => ({
             id: r.id,
+            ciclo: r.ciclo,
             data: String(r.data),
             tipo: r.tipo,
             competencia: r.competencia,

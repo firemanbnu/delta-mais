@@ -12,6 +12,7 @@ import { COMPETENCIAS } from "@/lib/desempenho";
 
 export type Registro = {
   id: number;
+  ciclo: number;
   data: string;
   tipo: string;
   competencia: number | null;
@@ -34,15 +35,18 @@ function hojeISO() {
 export function RegistrosDesempenho({
   efetivoId,
   ciclo,
-  registros,
+  registros: todos,
   compacto = false,
 }: {
   efetivoId: number;
   ciclo: number;
+  /** Todos os fatos da pessoa, de todos os ciclos. */
   registros: Registro[];
   /** Na tela do formulário: lista com rolagem para não empurrar as perguntas. */
   compacto?: boolean;
 }) {
+  const registros = todos.filter((r) => r.ciclo === ciclo);
+  const anteriores = todos.filter((r) => r.ciclo !== ciclo);
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [tipo, setTipo] = useState<"POSITIVO" | "NEGATIVO">("POSITIVO");
@@ -54,6 +58,7 @@ export function RegistrosDesempenho({
   const positivos = registros.filter((r) => r.tipo === "POSITIVO").length;
   const negativos = registros.length - positivos;
   const visiveis = registros.filter((r) => filtro === "TODOS" || r.tipo === filtro);
+  const ciclosAnteriores = [...new Set(anteriores.map((r) => r.ciclo))].sort((a, b) => b - a);
 
   function salvar() {
     iniciar(async () => {
@@ -111,8 +116,8 @@ export function RegistrosDesempenho({
         </div>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Anote os fatos assim que acontecerem. Eles ficam aqui e no formulário, para embasar a próxima avaliação. Não vão
-        para a planilha da empresa.
+        Anote os fatos assim que acontecerem. Eles ficam no histórico da pessoa e aparecem nas próximas avaliações, para
+        embasar a avaliação. Não vão para a planilha da empresa.
       </p>
 
       <form
@@ -220,6 +225,46 @@ export function RegistrosDesempenho({
           })}
         </ul>
       )}
+
+      {anteriores.length > 0 ? (
+        <details className="mt-4 rounded-lg border bg-secondary/30 p-3">
+          <summary className="cursor-pointer text-sm font-medium">
+            Histórico de ciclos anteriores ({anteriores.length})
+          </summary>
+          <div className="mt-2 space-y-4">
+            {ciclosAnteriores.map((c) => (
+              <div key={c}>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ciclo {c}</h3>
+                <ul className="mt-1 divide-y">
+                  {anteriores
+                    .filter((r) => r.ciclo === c)
+                    .map((r) => {
+                      const comp = COMPETENCIAS.find((x) => x.numero === r.competencia);
+                      const positivo = r.tipo === "POSITIVO";
+                      return (
+                        <li key={r.id} className="flex items-start gap-2 py-2 text-sm">
+                          <span
+                            className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full ${positivo ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/15 text-red-600"}`}
+                            aria-label={positivo ? "Positivo" : "A melhorar"}
+                          >
+                            {positivo ? <ThumbsUp className="size-3.5" /> : <ThumbsDown className="size-3.5" />}
+                          </span>
+                          <span className="flex-1">
+                            <span className="block text-xs text-muted-foreground">
+                              {dataBR(r.data)}
+                              {comp ? ` · ${comp.numero}. ${comp.competencia}` : ""}
+                            </span>
+                            <span className="whitespace-pre-line">{r.texto}</span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </details>
+      ) : null}
     </section>
   );
 }

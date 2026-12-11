@@ -55,7 +55,7 @@ export default async function PainelIndividual({ params, searchParams }: PagePro
     listarAvaliados(ciclo),
     historicoAvaliacoes(id),
     respostasColegas(ciclo),
-    registrosDesempenho(id, ciclo),
+    registrosDesempenho(id),
   ]);
   if (!pessoa) notFound();
 
@@ -141,6 +141,7 @@ export default async function PainelIndividual({ params, searchParams }: PagePro
           ciclo={ciclo}
           registros={registros.map((r) => ({
             id: r.id,
+            ciclo: r.ciclo,
             data: String(r.data),
             tipo: r.tipo,
             competencia: r.competencia,
