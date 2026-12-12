@@ -1,4 +1,5 @@
 import { listarAusencias, listarPessoas } from "@/db/repositorio";
+import { gestaoLiberada } from "@/lib/acesso-gestao";
 import {
   GestaoAusencias,
   type AusenciaLista,
@@ -9,7 +10,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Férias e atestados" };
 
 export default async function PaginaAusencias() {
-  const [ausencias, pessoas] = await Promise.all([listarAusencias(), listarPessoas()]);
+  const [ausencias, pessoas, admin] = await Promise.all([
+    listarAusencias(),
+    listarPessoas(),
+    gestaoLiberada(),
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
@@ -22,6 +27,7 @@ export default async function PaginaAusencias() {
 
       <div className="mt-6">
         <GestaoAusencias
+          admin={admin}
           ausencias={ausencias as AusenciaLista[]}
           pessoas={pessoas.map((p) => ({
             id: p.id,

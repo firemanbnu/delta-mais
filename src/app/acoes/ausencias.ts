@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { getDb } from "@/db";
 import { absences } from "@/db/schema";
+import { gestaoLiberada } from "@/lib/acesso-gestao";
 import { ROTULOS_AUSENCIA, TIPOS_AUSENCIA, nomeEmMaiusculas } from "@/lib/dominio";
 import type { Resultado } from "./escala";
 
@@ -78,6 +79,11 @@ export async function salvarAusenciaAction(
 
   const db = getDb();
   const { id, ...campos } = entrada.data;
+
+  // Editar substituições é só do administrador (quem entrou na Gestão).
+  if (id && !(await gestaoLiberada())) {
+    return { ok: false, erro: "Só o administrador pode editar substituições. Entre na Gestão." };
+  }
 
   try {
     const valores = {
