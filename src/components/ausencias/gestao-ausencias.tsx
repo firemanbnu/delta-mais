@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { CalendarOff, Plus, Trash2 } from "lucide-react";
+import { CalendarOff, Pencil, Plus, Trash2, X } from "lucide-react";
 
 import { excluirAusenciaAction, salvarAusenciaAction } from "@/app/acoes/ausencias";
 import type { Resultado } from "@/app/acoes/escala";
@@ -43,11 +43,15 @@ export type AusenciaLista = {
 export function GestaoAusencias({
   ausencias,
   pessoas,
+  admin,
 }: {
   ausencias: AusenciaLista[];
   pessoas: { id: number; nome: string; funcao: string; ativo: boolean }[];
+  /** Só o administrador (sessão da Gestão) pode editar registros. */
+  admin: boolean;
 }) {
-  const [tipo, setTipo] = useState("FERIAS");
+  const [editando, setEditando] = useState<AusenciaLista | null>(null);
+  const [tipo, setTipo] = useState<string>("FERIAS");
   const [pessoaId, setPessoaId] = useState("");
   const [ferista, setFerista] = useState("");
   const [estado, submeter, pendente] = useActionState<Resultado | null, FormData>(
@@ -56,6 +60,7 @@ export function GestaoAusencias({
       // O React limpa o formulário depois de salvar; os campos com estado
       // precisam voltar ao início junto.
       if (resultado.ok) {
+        setEditando(null);
         setTipo("FERIAS");
         setPessoaId("");
         setFerista("");
@@ -65,6 +70,20 @@ export function GestaoAusencias({
     null,
   );
   const hoje = paraISO(new Date());
+
+  function iniciarEdicao(ausencia: AusenciaLista) {
+    setEditando(ausencia);
+    setTipo(ausencia.tipo);
+    setPessoaId(String(ausencia.pessoaId));
+    setFerista(ausencia.ferista ?? "");
+  }
+
+  function cancelarEdicao() {
+    setEditando(null);
+    setTipo("FERIAS");
+    setPessoaId("");
+    setFerista("");
+  }
   const ativos = pessoas.filter((p) => p.ativo);
   const ferias = tipo === "FERIAS";
   const nomeDe = (id: number | null) => pessoas.find((p) => p.id === id)?.nome ?? "—";
@@ -75,7 +94,7 @@ export function GestaoAusencias({
         <CardContent>
           <h2 className="flex items-center gap-2 font-semibold">
             <CalendarOff className="size-4" aria-hidden />
-            Registrar ausência
+            {editando ? "Editar ausência" : "Registrar ausência"}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Atestados e dispensas não mudam a escala sozinhos: eles marcam a pessoa e avisam
@@ -83,11 +102,18 @@ export function GestaoAusencias({
             já mostra a cobertura.
           </p>
 
-          <form action={submeter} className="mt-4 flex flex-col gap-4">
+          <form
+            key={editando?.id ?? "nova"}
+            action={submeter}
+            className="mt-4 flex flex-col gap-4"
+          >
+            {editando ? <input type="hidden" name="id" value={editando.id} /> : null}
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="pessoaId">Bombeiro</Label>
               <Select
                 name="pessoaId"
+                defaultValue={editando ? String(editando.pessoaId) : undefined}
                 required
                 onValueChange={(valor) => setPessoaId(valor ? String(valor) : "")}
               >
@@ -108,7 +134,7 @@ export function GestaoAusencias({
               <Label htmlFor="tipo">Tipo</Label>
               <Select
                 name="tipo"
-                defaultValue="FERIAS"
+                defaultValue={editando?.tipo ?? "FERIAS"}
                 onValueChange={(valor) => setTipo(valor ? String(valor) : "FERIAS")}
               >
                 <SelectTrigger id="tipo" className="w-full">
@@ -127,11 +153,23 @@ export function GestaoAusencias({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="inicio">Início</Label>
-                <Input id="inicio" name="inicio" type="date" defaultValue={hoje} required />
+                <Input
+                  id="inicio"
+                  name="inicio"
+                  type="date"
+                  defaultValue={editando?.inicio ?? hoje}
+                  required
+                />
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="fim">Término</Label>
-                <Input id="fim" name="fim" type="date" defaultValue={hoje} required />
+                <Input
+                  id="fim"
+                  name="fim"
+                  type="date"
+                  defaultValue={editando?.fim ?? hoje}
+                  required
+                />
               </div>
             </div>
 
@@ -158,7 +196,7 @@ export function GestaoAusencias({
                   <select
                     id="cobreFuncaoId"
                     name="cobreFuncaoId"
-                    defaultValue="ferista"
+                    defaultValue={editando?.cobreFuncaoId ? String(editando.cobreFuncaoId) : "ferista"}
                     disabled={!ferista.trim()}
                     className="h-9 w-full rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
                   >
@@ -181,7 +219,7 @@ export function GestaoAusencias({
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="observacoes">Observações</Label>
-              <Input id="observacoes" name="observacoes" />
+              <Input id="observacoes" name="observacoes" defaultValue={editando?.observacoes ?? ""} />
             </div>
 
             {estado && !estado.ok ? (
@@ -195,10 +233,18 @@ export function GestaoAusencias({
               </p>
             ) : null}
 
-            <Button type="submit" disabled={pendente}>
-              <Plus data-icon="inline-start" />
-              Registrar
-            </Button>
+            <div className="flex gap-2">
+              <Button type="submit" disabled={pendente}>
+                {editando ? null : <Plus data-icon="inline-start" />}
+                {editando ? "Salvar alterações" : "Registrar"}
+              </Button>
+              {editando ? (
+                <Button type="button" variant="outline" onClick={cancelarEdicao}>
+                  <X data-icon="inline-start" />
+                  Cancelar
+                </Button>
+              ) : null}
+            </div>
           </form>
         </CardContent>
       </Card>
@@ -213,7 +259,7 @@ export function GestaoAusencias({
                 <TableHead className="w-40">Período</TableHead>
                 <TableHead>Cobertura</TableHead>
                 <TableHead className="hidden md:table-cell">Observações</TableHead>
-                <TableHead className="w-20 text-right">Ações</TableHead>
+                <TableHead className="w-28 text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -263,6 +309,17 @@ export function GestaoAusencias({
                         {ausencia.observacoes ?? "—"}
                       </TableCell>
                       <TableCell className="text-right">
+                        {admin ? (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="sem-impressao"
+                            onClick={() => iniciarEdicao(ausencia)}
+                          >
+                            <Pencil />
+                            <span className="sr-only">Editar ausência</span>
+                          </Button>
+                        ) : null}
                         <BotaoExcluir id={ausencia.id} />
                       </TableCell>
                     </TableRow>
