@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowRightLeft,
   CalendarClock,
-  ExternalLink,
   GraduationCap,
   Mail,
   Moon,
@@ -13,12 +12,12 @@ import {
 
 import { ClimaAeroporto } from "@/components/painel-dia/clima-aeroporto";
 import { EditarPtrba } from "@/components/painel-dia/editar-ptrba";
+import { EmailsPainel } from "@/components/painel-dia/emails";
 import { TrocasDaNoite } from "@/components/painel-dia/trocas";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ausenciasEntre,
-  emailsRecentes,
   nomesDaEquipe,
   ptrbaDasNoites,
   sincronizacoes,
@@ -88,11 +87,10 @@ export default async function PainelDoDia({
   const inicioAtestados = paraISO(somarDias(agora.dataISO, -30));
   const fimAtestados = paraISO(somarDias(agora.dataISO, 60));
 
-  const [trocas, ptrba, ausencias, emails, sinc, nomes] = await Promise.all([
+  const [trocas, ptrba, ausencias, sinc, nomes] = await Promise.all([
     trocasEntre(primeiro, ultimo),
     ptrbaDasNoites(datas),
     ausenciasEntre(inicioAtestados, fimAtestados),
-    emailsRecentes(15),
     sincronizacoes(),
     nomesDaEquipe(),
   ]);
@@ -108,9 +106,7 @@ export default async function PainelDoDia({
 
   // Afastamentos que valem em alguma das noites exibidas.
   const ausentesDoPeriodo = ausencias.filter((a) => a.inicio <= ultimo && a.fim >= primeiro);
-  const emailSinc = sinc.get("gmail");
   const ptrbaSinc = sinc.get("ptrba");
-  const naoLidos = emails.filter((e) => e.naoLido).length;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
@@ -313,45 +309,11 @@ export default async function PainelDoDia({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Mail className="size-4 text-sky-500" aria-hidden /> E-mails
-              {naoLidos > 0 ? <Badge variant="secondary">{naoLidos} não lidos</Badge> : null}
             </CardTitle>
-            <CardDescription>
-              Caixa de entrada do Gmail da equipe.{" "}
-              {emailSinc ? `Atualizado em ${quando(emailSinc.atualizadoEm)}.` : "Ainda não sincronizado."}
-            </CardDescription>
+            <CardDescription>Caixa de entrada do Gmail da equipe, com ações na própria tela.</CardDescription>
           </CardHeader>
           <CardContent>
-            {emails.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum e-mail copiado ainda.</p>
-            ) : (
-              <ul className="divide-y">
-                {emails.map((e) => (
-                  <li key={e.id} className="py-2">
-                    <a
-                      href={e.link ?? "https://mail.google.com/"}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="group block rounded-md"
-                    >
-                      <span className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className={`truncate ${e.naoLido ? "font-semibold" : ""}`}>{e.assunto}</span>
-                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                          {quando(e.recebidoEm)}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        {e.importante ? <Badge variant="outline" className="h-4 px-1 text-[10px]">importante</Badge> : null}
-                        <span className="truncate">{e.de}</span>
-                        <ExternalLink className="size-3 opacity-0 group-hover:opacity-100" aria-hidden />
-                      </span>
-                      {e.trecho ? (
-                        <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{e.trecho}</span>
-                      ) : null}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <EmailsPainel />
           </CardContent>
         </Card>
       </section>
