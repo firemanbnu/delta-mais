@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { FUNCOES, NOITES_DE_SERVICO } from "../lib/dominio";
+import type { ItemTP as ItemTPSalvo } from "../lib/tp";
 import {
   EQUIPES_EFETIVO,
   FORMAS_DOCUMENTO,
@@ -467,6 +468,28 @@ export const desempenhoRegistros = pgTable(
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("desempenho_registros_efetivo_ciclo_idx").on(t.efetivoId, t.ciclo)],
+);
+
+/**
+ * Checklist de verificação de TPs (MMS.BR.ST.FOR.007). Cada registro guarda
+ * o cabeçalho, os 13 integrantes da lista e os 17 itens, para o PDF sair
+ * igual ao papel e para copiar o mês anterior.
+ */
+export const tpVerificacoes = pgTable(
+  "tp_verificacoes",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    data: date("data").notNull(),
+    horario: text("horario").notNull(),
+    local: text("local").notNull(),
+    responsavel: text("responsavel").notNull(),
+    cargo: text("cargo").notNull(),
+    equipe: text("equipe").notNull(),
+    integrantes: jsonb("integrantes").$type<(string | null)[]>().notNull(),
+    itens: jsonb("itens").$type<ItemTPSalvo[]>().notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("tp_verificacoes_data_idx").on(t.data)],
 );
 
 /**
