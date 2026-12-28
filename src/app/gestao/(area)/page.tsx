@@ -47,6 +47,12 @@ export default async function Gestao() {
       icone: FileCheck2,
     },
     {
+      href: "/gestao/tp",
+      titulo: "Verificação de TPs",
+      descricao: "Checklist de trajes de proteção (MMS.BR.ST.FOR.007), com PDF no modelo do formulário.",
+      icone: BookCheck,
+    },
+    {
       href: "/gestao/relatorios",
       titulo: "Relatórios",
       descricao: "Pendências, vencimentos, grade e fichas, em PDF ou imagem.",

@@ -78,6 +78,13 @@
       "when": 1796032262067,
       "tag": "0010_desempenho_registros",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798451230024,
+      "tag": "0011_tp_verificacoes",
+      "breakpoints": true
     }
   ]
 }
