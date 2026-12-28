@@ -487,7 +487,6 @@ export const tpVerificacoes = pgTable(
     equipe: text("equipe").notNull(),
     integrantes: jsonb("integrantes").$type<(string | null)[]>().notNull(),
     itens: jsonb("itens").$type<ItemTPSalvo[]>().notNull(),
-    assinar: boolean("assinar").notNull().default(false),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("tp_verificacoes_data_idx").on(t.data)],

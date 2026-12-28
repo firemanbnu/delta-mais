@@ -31,7 +31,6 @@ export function FormTp({ inicial }: { inicial: RegistroTP }) {
   const [local, setLocal] = useState(inicial.local);
   const [responsavel, setResponsavel] = useState(inicial.responsavel);
   const [cargo, setCargo] = useState(inicial.cargo);
-  const [assinar, setAssinar] = useState(inicial.assinar);
   const [integrantes, setIntegrantes] = useState<(string | null)[]>(inicial.integrantes);
   const [itens, setItens] = useState<ItemTP[]>(inicial.itens);
 
@@ -60,7 +59,6 @@ export function FormTp({ inicial }: { inicial: RegistroTP }) {
       equipe,
       integrantes: integrantes.map((nome) => (nome?.trim() ? nome.trim() : null)),
       itens,
-      assinar,
     };
     const dados = new FormData();
     dados.set("registro", JSON.stringify(registro));
@@ -110,10 +108,6 @@ export function FormTp({ inicial }: { inicial: RegistroTP }) {
         <label className="grid gap-1 text-sm">
           Cargo
           <input className={CLASSE_CAMPO} value={cargo} onChange={(e) => setCargo(e.target.value)} required />
-        </label>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
-          <input type="checkbox" checked={assinar} onChange={(e) => setAssinar(e.target.checked)} />
-          Imprimir a assinatura do responsável no campo ASSINATURA
         </label>
       </section>
 

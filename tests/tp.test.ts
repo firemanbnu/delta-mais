@@ -23,7 +23,6 @@ function registroValido(): RegistroTP {
     equipe: "DELTA",
     integrantes: [...INTEGRANTES_DELTA],
     itens: ULTIMO_MODELO_TP.map((i) => ({ ...i, integrantes: [...i.integrantes] })),
-    assinar: true,
   };
 }
 

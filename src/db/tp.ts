@@ -17,7 +17,6 @@ function paraRegistro(linha: LinhaTP): RegistroTP {
     equipe: linha.equipe as RegistroTP["equipe"],
     integrantes: linha.integrantes,
     itens: linha.itens,
-    assinar: linha.assinar,
   };
 }
 
@@ -56,7 +55,6 @@ export async function salvarTp(id: number | null, dados: RegistroTPEntrada): Pro
     equipe: dados.equipe,
     integrantes: dados.integrantes,
     itens: dados.itens,
-    assinar: dados.assinar,
   };
   const db = getDb();
   if (id === null) {

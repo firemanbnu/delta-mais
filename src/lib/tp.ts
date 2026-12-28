@@ -70,8 +70,6 @@ export type RegistroTP = {
   /** Nomes dos integrantes 1 a 13; vazio onde não há ninguém. */
   integrantes: (string | null)[];
   itens: ItemTP[];
-  /** Imprimir a assinatura do responsável no campo ASSINATURA. */
-  assinar: boolean;
 };
 
 export function itensVazios(): ItemTP[] {
@@ -164,7 +162,6 @@ export function novoRegistroTP(ultimo: RegistroTP | null, agora: Date = new Date
     equipe: ultimo?.equipe ?? "DELTA",
     integrantes: ultimo ? [...ultimo.integrantes] : [...INTEGRANTES_DELTA],
     itens: ultimo ? ultimo.itens.map((i) => ({ ...i, integrantes: [...i.integrantes] })) : ULTIMO_MODELO_TP.map((i) => ({ ...i, integrantes: [...i.integrantes] })),
-    assinar: false,
   };
 }
 
@@ -199,7 +196,6 @@ const registroSchema = z.object({
     .length(NUMERO_INTEGRANTES, "A lista precisa ter 13 posições.")
     .transform((lista) => lista.map((nome) => (nome ? nome : null))),
   itens: z.array(itemSchema).length(ITENS_TP.length, "O formulário precisa ter 17 itens."),
-  assinar: z.boolean(),
 });
 
 export type RegistroTPEntrada = Omit<RegistroTP, "id"> & { id: number | null };

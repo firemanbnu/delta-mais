@@ -8,7 +8,6 @@ CREATE TABLE "tp_verificacoes" (
 	"equipe" text NOT NULL,
 	"integrantes" jsonb NOT NULL,
 	"itens" jsonb NOT NULL,
-	"assinar" boolean DEFAULT false NOT NULL,
 	"criado_em" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

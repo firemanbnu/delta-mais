@@ -79,10 +79,6 @@ export function DocumentoTP({ registro }: { registro: RegistroTP }) {
                 </span>
                 <span className="flex items-center justify-end gap-1">
                   <span className={rotulo}>Assinatura:</span>
-                  {registro.assinar ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src="/tp/assinatura-responsavel.png" alt="" className="h-9 w-auto" />
-                  ) : null}
                 </span>
               </div>
             </td>
