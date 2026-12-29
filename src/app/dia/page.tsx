@@ -3,7 +3,6 @@ import {
   ArrowRightLeft,
   CalendarClock,
   GraduationCap,
-  Mail,
   Moon,
   Plus,
   Radio as IconeRadio,
@@ -12,7 +11,6 @@ import {
 
 import { ClimaAeroporto } from "@/components/painel-dia/clima-aeroporto";
 import { EditarPtrba } from "@/components/painel-dia/editar-ptrba";
-import { EmailsPainel } from "@/components/painel-dia/emails";
 import { TrocasDaNoite } from "@/components/painel-dia/trocas";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -301,19 +299,6 @@ export default async function PainelDoDia({
             >
               <Plus className="size-3.5" aria-hidden /> Lançar atestado, férias ou dispensa
             </Link>
-          </CardContent>
-        </Card>
-
-        {/* E-mails */}
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Mail className="size-4 text-sky-500" aria-hidden /> E-mails
-            </CardTitle>
-            <CardDescription>Caixa de entrada do Gmail da equipe, com ações na própria tela.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <EmailsPainel />
           </CardContent>
         </Card>
       </section>

@@ -28,7 +28,7 @@ export default async function Entrada() {
       href: "/dia",
       titulo: "Painel do dia",
       descricao:
-        "Plantão atual e os próximos 3: PTR-BA, trocas de serviço, atestados e e-mails da equipe.",
+        "Plantão atual e os próximos 3: PTR-BA, trocas de serviço e atestados.",
       detalhe: "Área protegida por senha.",
       icone: Sunrise,
       cor: "text-amber-500 bg-amber-500/10",
