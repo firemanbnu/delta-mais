@@ -621,3 +621,74 @@ export function textoPrescricao(p: Prescricao[] | null): string | null {
   if (!p) return null;
   return p.map((x) => `${ROTULO_CURTO_TESTE[x.teste]} ${x.series}×${x.repeticoes}`).join(" · ");
 }
+
+/* ------------------------------------------------------------------------ */
+/* Plano individual (para mandar à pessoa)                                   */
+/* ------------------------------------------------------------------------ */
+
+export type FasePessoa = {
+  fase: Fase;
+  flexao: { series: number; repeticoes: number };
+  abdominal: { series: number; repeticoes: number };
+};
+
+/** Repetições de cada fase para a pessoa, a partir do NOR dela (ou do último resultado). */
+export function fasesDaPessoa(sexo: Sexo, idade: number, ultimo: ResultadoTAF): FasePessoa[] {
+  return FASES.map((fase) => {
+    const reps = (teste: "FLEXAO" | "ABDOMINAL") =>
+      repeticoesDaFase(fase, referencia(limitesDe(sexo, idade, teste).NOR, ultimo[teste]));
+    return {
+      fase,
+      flexao: { series: fase.series, repeticoes: reps("FLEXAO") },
+      abdominal: { series: fase.series, repeticoes: reps("ABDOMINAL") },
+    };
+  });
+}
+
+/** Texto simples do plano da pessoa, para colar no WhatsApp. */
+export function textoPlanoIndividual(p: {
+  nome: string;
+  sexo: Sexo;
+  idade: number;
+  ultimo: ResultadoTAF;
+  semana: number;
+  inicio: string;
+  adaptado: boolean;
+  observacao: string | null;
+}): string {
+  const fases = fasesDaPessoa(p.sexo, p.idade, p.ultimo);
+  const sem = Math.min(Math.max(p.semana, 1), SEMANAS_PROGRAMA);
+  const atual = faseDaSemana(sem);
+  const daSemana = fases.find((f) => f.fase.numero === atual.numero)!;
+  const metas = TESTES.map((t) => `• ${ROTULO_TESTE[t]}: ${limitesDe(p.sexo, p.idade, t).NOR} ${UNIDADE_TESTE[t]}`);
+  const linhas: string[] = [
+    `*Treinamento físico – Equipe Delta*`,
+    `${p.nome}`,
+    ``,
+    `Uma sessão leve por semana no plantão, durante 6 meses, começando em ${dataBR(p.inicio)}. Ninguém treina até a exaustão.`,
+    ``,
+    `*Sua meta no TAF (conceito NOR, Apto)*`,
+    ...metas,
+    ``,
+    ehSemanaDeAvaliacao(sem)
+      ? `*Semana ${sem}: ${rotuloAvaliacao(sem)}*\nFlexão sem tempo, abdominal em 1 minuto e corrida de 12 minutos.`
+      : `*Semana ${sem} (fase ${atual.numero}, ${atual.nome})*\n• Flexão: ${daSemana.flexao.series} séries de ${daSemana.flexao.repeticoes}\n• Abdominal: ${daSemana.abdominal.series} séries de ${daSemana.abdominal.repeticoes}\n• Aeróbio: ${atual.aerobio}`,
+    ``,
+    `*Seu plano mês a mês*`,
+    ...fases.map(
+      (f) =>
+        `${f.fase.numero}. ${f.fase.nome}: flexão ${f.flexao.series}×${f.flexao.repeticoes}, abdominal ${f.abdominal.series}×${f.abdominal.repeticoes}; ${f.fase.aerobio}`,
+    ),
+    `Avaliações nas semanas ${SEMANAS_AVALIACAO.join(", ")}.`,
+  ];
+  if (p.adaptado) {
+    linhas.push(
+      ``,
+      `*Você faz a versão adaptada*`,
+      ...(p.observacao ? [p.observacao] : []),
+      ...TESTES.map((t) => `• ${ROTULO_CURTO_TESTE[t]}: ${EXERCICIOS[t].alternativas.join(" ou ")}`),
+    );
+  }
+  linhas.push(``, `*Cuidados*`, ...ORIENTACOES.map((o) => `• ${o}`));
+  return linhas.join("\n");
+}

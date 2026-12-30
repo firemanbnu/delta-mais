@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChartLine, Dumbbell, History, Target, UserRound } from "lucide-react";
+import { ArrowLeft, ChartLine, Dumbbell, FileText, History, Target, UserRound } from "lucide-react";
 
 import { BotaoImprimir } from "@/components/escala/botao-imprimir";
+import { BotaoLink } from "@/components/ui/link-button";
 import { BarraTeste, SeloConceito, SeloSituacao } from "@/components/treinamento/comum";
 import { FormPerfil } from "@/components/treinamento/form-perfil";
 import { GraficoEvolucao } from "@/components/treinamento/grafico-evolucao";
@@ -72,7 +73,11 @@ export default async function FichaTreinamento({ params }: PageProps<"/treinamen
             </span>
           </div>
         </div>
-        <div className="sem-impressao">
+        <div className="sem-impressao flex flex-wrap gap-2">
+          <BotaoLink size="sm" href={`/treinamento/${pessoa.id}/plano`}>
+            <FileText data-icon="inline-start" />
+            Plano da pessoa
+          </BotaoLink>
           <BotaoImprimir />
         </div>
       </header>

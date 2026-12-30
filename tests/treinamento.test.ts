@@ -171,3 +171,23 @@ describe("treinamento no banco", () => {
     expect(depois.situacao).toBe("APTO");
   });
 });
+
+describe("plano individual", () => {
+  it("monta o texto com metas, semana e versão adaptada", async () => {
+    const { textoPlanoIndividual } = await import("@/lib/taf");
+    const t = textoPlanoIndividual({
+      nome: "ANA",
+      sexo: "F",
+      idade: 40,
+      ultimo: {},
+      semana: 2,
+      inicio: "2027-01-02",
+      adaptado: true,
+      observacao: "sem impacto",
+    });
+    expect(t).toContain("Flexão de braços: 7 rep.");
+    expect(t).toContain("Flexão: 2 séries de 4");
+    expect(t).toContain("Você faz a versão adaptada");
+    expect(t).toContain("sem impacto");
+  });
+});
