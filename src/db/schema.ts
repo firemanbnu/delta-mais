@@ -570,6 +570,73 @@ export const painelSincronizacao = pgTable("painel_sincronizacao", {
   detalhe: text("detalhe"),
 });
 
+/**
+ * Treinamento físico (preparação para o TAF). Dados de cada integrante
+ * acompanhado: sexo e nascimento escolhem a linha da tabela do TAF. Não há
+ * campo de diagnóstico: só se a pessoa faz versão adaptada e uma observação
+ * livre do chefe de equipe sobre o que adaptar.
+ */
+export const tafPerfil = pgTable("taf_perfil", {
+  efetivoId: integer("efetivo_id")
+    .primaryKey()
+    .references(() => efetivo.id, { onDelete: "cascade" }),
+  sexo: text("sexo"),
+  nascimento: date("nascimento"),
+  adaptado: boolean("adaptado").notNull().default(false),
+  observacao: text("observacao"),
+  /** Pessoa de outra equipe acompanhada junto com a Delta (ex.: ferista). */
+  incluido: boolean("incluido").notNull().default(false),
+  atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Configuração do programa (uma linha só, id = 1). */
+export const tafPrograma = pgTable("taf_programa", {
+  id: integer("id").primaryKey(),
+  inicio: date("inicio").notNull(),
+  atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Sessões semanais: TREINO ou AVALIACAO (os três testes do TAF). */
+export const tafSessoes = pgTable(
+  "taf_sessoes",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    data: date("data").notNull(),
+    tipo: text("tipo").notNull(),
+    aplicador: text("aplicador"),
+    observacoes: text("observacoes"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("taf_sessoes_data_tipo_idx").on(t.data, t.tipo)],
+);
+
+/** Ficha de cada pessoa na sessão (modelo do Anexo A do PRTAF 1). */
+export const tafRegistros = pgTable(
+  "taf_registros",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    sessaoId: integer("sessao_id")
+      .notNull()
+      .references(() => tafSessoes.id, { onDelete: "cascade" }),
+    efetivoId: integer("efetivo_id")
+      .notNull()
+      .references(() => efetivo.id, { onDelete: "cascade" }),
+    presente: boolean("presente").notNull().default(true),
+    flexoes: integer("flexoes"),
+    abdominais: integer("abdominais"),
+    /** Distância da corrida de 12 min, em metros (avaliação). */
+    corrida: integer("corrida"),
+    /** Minutos de aeróbio feitos no treino. */
+    aerobioMin: integer("aerobio_min"),
+    adaptado: boolean("adaptado").notNull().default(false),
+    observacao: text("observacao"),
+  },
+  (t) => [
+    uniqueIndex("taf_registros_sessao_efetivo_idx").on(t.sessaoId, t.efetivoId),
+    index("taf_registros_efetivo_idx").on(t.efetivoId),
+  ],
+);
+
 export const teamsRelations = relations(teams, ({ many }) => ({
   people: many(people),
 }));
@@ -614,6 +681,9 @@ export type TipoDocumento = typeof tiposDocumento.$inferSelect;
 export type DocumentoPessoa = typeof documentosPessoa.$inferSelect;
 export type AvaliacaoDesempenho = typeof avaliacoesDesempenho.$inferSelect;
 export type ConvitePares = typeof avaliacoesParesConvites.$inferSelect;
+export type TafPerfil = typeof tafPerfil.$inferSelect;
+export type TafSessao = typeof tafSessoes.$inferSelect;
+export type TafRegistro = typeof tafRegistros.$inferSelect;
 export type Team = typeof teams.$inferSelect;
 export type Person = typeof people.$inferSelect;
 export type NewPerson = typeof people.$inferInsert;

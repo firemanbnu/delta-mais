@@ -85,6 +85,13 @@
       "when": 1798451230024,
       "tag": "0011_tp_verificacoes",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798593032350,
+      "tag": "0012_treinamento_fisico",
+      "breakpoints": true
     }
   ]
 }

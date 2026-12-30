@@ -9,6 +9,8 @@ import {
   CalendarDays,
   CalendarRange,
   ChartNoAxesCombined,
+  ClipboardList,
+  Dumbbell,
   FileBarChart,
   FileCheck2,
   Flame,
@@ -56,6 +58,13 @@ const ITENS_DESEMPENHO = [
   { href: "/gestao", rotulo: "Gestão", icone: LayoutDashboard },
 ] as const;
 
+const ITENS_TREINO = [
+  { href: "/treinamento", rotulo: "Equipe", icone: Dumbbell },
+  { href: "/treinamento/plano", rotulo: "Plano de 6 meses", icone: ClipboardList },
+  { href: "/ptrba", rotulo: "PTR-BA", icone: GraduationCap },
+  { href: "/gestao", rotulo: "Gestão", icone: LayoutDashboard },
+] as const;
+
 /** Item ativo: a rota exata ou uma subrota dela, sem confundir "/gestao" com as filhas. */
 function itemAtivo(pathname: string, href: string, itens: readonly { href: string }[]): boolean {
   if (pathname === href) return true;
@@ -90,13 +99,16 @@ export function Navegacao() {
   const pathname = usePathname();
   const naGestao = pathname.startsWith("/gestao");
   const noDesempenho = pathname.startsWith("/desempenho");
+  const noTreino = pathname === "/treinamento" || pathname.startsWith("/treinamento/");
   const noDia =
     pathname === "/dia" ||
     pathname.startsWith("/dia/") ||
     pathname === "/ptrba" ||
     pathname.startsWith("/ptrba/");
   const naEntrada = pathname === "/";
-  const itens = noDia
+  const itens = noTreino
+    ? ITENS_TREINO
+    : noDia
     ? ITENS_DIA
     : noDesempenho
       ? ITENS_DESEMPENHO
@@ -107,7 +119,9 @@ export function Navegacao() {
   // Link de formulário enviado aos colegas: nenhuma navegação para o resto do sistema.
   if (pathname.startsWith("/avaliar")) return null;
 
-  const area = noDia
+  const area = noTreino
+    ? "Treinamento físico"
+    : noDia
     ? "Painel do dia"
     : noDesempenho
       ? "Avaliação de desempenho"
