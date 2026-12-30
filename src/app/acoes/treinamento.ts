@@ -40,6 +40,7 @@ const perfilSchema = z.object({
   efetivoId: z.number().int().positive(),
   sexo: z.enum(["M", "F"]).nullable(),
   nascimento: dataISO.nullable(),
+  inicio: dataISO.nullable().optional(),
   adaptado: z.boolean(),
   observacao: textoOpcional(500),
 });
@@ -139,4 +140,53 @@ export async function excluirSessaoAction(id: number): Promise<Resultado> {
   await getDb().delete(tafSessoes).where(eq(tafSessoes.id, id));
   revalidar();
   return { ok: true, mensagem: "Sessão apagada." };
+}
+
+const novaPessoaSchema = z
+  .object({
+    /** Pessoa já cadastrada no efetivo (de outra equipe) ou nova (só o nome). */
+    efetivoId: z.number().int().positive().nullable(),
+    nome: z.string().trim().max(120, "Nome muito longo.").optional(),
+    sexo: z.enum(["M", "F"]).nullable(),
+    nascimento: dataISO.nullable(),
+    inicio: dataISO.nullable(),
+  })
+  .refine((v) => v.efetivoId !== null || (v.nome ?? "").length >= 3, "Escolha alguém da lista ou digite o nome completo.");
+
+/**
+ * Coloca uma pessoa na lista do treinamento. Quem ainda não está no efetivo
+ * entra no cadastro como integrante ativo da Delta.
+ */
+export async function adicionarPessoaTreinoAction(
+  entrada: z.input<typeof novaPessoaSchema>,
+): Promise<Resultado & { id?: number }> {
+  await exigirGestao();
+  const r = novaPessoaSchema.safeParse(entrada);
+  if (!r.success) return { ok: false, erro: r.error.issues[0]?.message ?? "Dados inválidos." };
+  const db = getDb();
+  let efetivoId = r.data.efetivoId;
+  if (efetivoId) {
+    const [p] = await db.select({ id: efetivo.id }).from(efetivo).where(eq(efetivo.id, efetivoId)).limit(1);
+    if (!p) return { ok: false, erro: "Pessoa não encontrada." };
+  } else {
+    const nome = (r.data.nome ?? "").toUpperCase();
+    const [existe] = await db.select({ id: efetivo.id }).from(efetivo).where(eq(efetivo.nome, nome)).limit(1);
+    if (existe) {
+      efetivoId = existe.id;
+    } else {
+      const [novo] = await db
+        .insert(efetivo)
+        .values({ nome, nomeGuerra: nome.split(" ")[0], equipe: "DELTA", situacao: "ATIVO" })
+        .returning({ id: efetivo.id });
+      efetivoId = novo.id;
+    }
+  }
+  const campos = { sexo: r.data.sexo, nascimento: r.data.nascimento, inicio: r.data.inicio, incluido: true };
+  await db
+    .insert(tafPerfil)
+    .values({ efetivoId, ...campos })
+    .onConflictDoUpdate({ target: tafPerfil.efetivoId, set: { ...campos, atualizadoEm: new Date() } });
+  revalidar();
+  revalidatePath("/gestao", "layout");
+  return { ok: true, mensagem: "Pessoa adicionada ao treinamento.", id: efetivoId };
 }

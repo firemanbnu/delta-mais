@@ -1,0 +1,1 @@
+ALTER TABLE "taf_perfil" ADD COLUMN "inicio" date;

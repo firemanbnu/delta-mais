@@ -23,6 +23,7 @@ import {
   ehSemanaDeAvaliacao,
   hojeSaoPaulo,
   idadeEm,
+  inicioDaPessoa,
   limitesDe,
   mesDaSemana,
   metaDoMes,
@@ -45,7 +46,8 @@ export default async function FichaTreinamento({ params }: PageProps<"/treinamen
   const { pessoa, perfil } = membro;
   const nascimento = perfil?.nascimento ? String(perfil.nascimento) : null;
   const hoje = hojeSaoPaulo();
-  const semanaReal = semanaDoPrograma(inicio, hoje);
+  const inicioPessoa = inicioDaPessoa(perfil?.inicio ? String(perfil.inicio) : null, inicio);
+  const semanaReal = semanaDoPrograma(inicioPessoa, hoje);
   const semana = Math.min(Math.max(semanaReal, 1), SEMANAS_PROGRAMA);
   const mes = semanaReal < 1 ? 0 : mesDaSemana(semana);
   const resumo = resumoMembro(perfil ? { sexo: perfil.sexo, nascimento } : null, registros, hoje, semana);
@@ -62,7 +64,15 @@ export default async function FichaTreinamento({ params }: PageProps<"/treinamen
       <header className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">
-            {[pessoa.funcao, pessoa.equipe, resumo.idade !== null ? `${resumo.idade} anos` : null].filter(Boolean).join(" · ")}
+            {[
+              pessoa.funcao,
+              pessoa.equipe,
+              resumo.idade !== null ? `${resumo.idade} anos` : null,
+              `início ${dataBR(inicioPessoa)}${inicioPessoa !== inicio ? " (individual)" : ""}`,
+              semanaReal >= 1 && semanaReal <= SEMANAS_PROGRAMA ? `semana ${semanaReal} de ${SEMANAS_PROGRAMA}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">{pessoa.nome}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
@@ -90,6 +100,8 @@ export default async function FichaTreinamento({ params }: PageProps<"/treinamen
           efetivoId={pessoa.id}
           sexo={perfil?.sexo ?? null}
           nascimento={nascimento}
+          inicio={perfil?.inicio ? String(perfil.inicio) : null}
+          inicioGeral={inicio}
           adaptado={perfil?.adaptado ?? false}
           observacao={perfil?.observacao ?? null}
           incluido={Boolean(perfil?.incluido) && pessoa.equipe !== "DELTA"}
@@ -169,7 +181,9 @@ export default async function FichaTreinamento({ params }: PageProps<"/treinamen
             <h2 className="flex items-center gap-2 font-semibold">
               <Dumbbell className="size-4 text-primary" aria-hidden /> Semana {semana}
             </h2>
-            {ehSemanaDeAvaliacao(semana) ? (
+            {semanaReal < 1 ? (
+              <p className="mt-1 text-sm text-muted-foreground">Começa em {dataBR(inicioPessoa)}, com a avaliação inicial.</p>
+            ) : ehSemanaDeAvaliacao(semana) ? (
               <p className="mt-1 text-sm text-muted-foreground">Semana de avaliação: os três testes, sem treino extra.</p>
             ) : (
               <ul className="mt-2 space-y-1 text-sm">

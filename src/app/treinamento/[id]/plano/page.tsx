@@ -18,6 +18,7 @@ import {
   fasesDaPessoa,
   hojeSaoPaulo,
   idadeEm,
+  inicioDaPessoa,
   limitesDe,
   semanaDoPrograma,
   textoPlanoIndividual,
@@ -55,7 +56,8 @@ export default async function PlanoIndividual({ params }: PageProps<"/treinament
   const hoje = hojeSaoPaulo();
   const idade = idadeEm(nascimento, hoje);
   const ultimo = ultimoResultado(registros).valores;
-  const semana = semanaDoPrograma(inicio, hoje);
+  const inicioPessoa = inicioDaPessoa(perfil?.inicio ? String(perfil.inicio) : null, inicio);
+  const semana = semanaDoPrograma(inicioPessoa, hoje);
   const fases = fasesDaPessoa(sexo, idade, ultimo);
   const adaptado = perfil?.adaptado ?? false;
   const texto = textoPlanoIndividual({
@@ -64,7 +66,7 @@ export default async function PlanoIndividual({ params }: PageProps<"/treinament
     idade,
     ultimo,
     semana,
-    inicio,
+    inicio: inicioPessoa,
     adaptado,
     observacao: perfil?.observacao ?? null,
   });
@@ -74,7 +76,7 @@ export default async function PlanoIndividual({ params }: PageProps<"/treinament
       {voltar}
       <header className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-muted-foreground">Treinamento físico · Equipe Delta · início em {dataBR(inicio)}</p>
+          <p className="text-sm text-muted-foreground">Treinamento físico · Equipe Delta · início em {dataBR(inicioPessoa)}</p>
           <h1 className="text-2xl font-semibold tracking-tight">Plano de {pessoa.nome}</h1>
         </div>
         <div className="sem-impressao flex flex-wrap gap-2">

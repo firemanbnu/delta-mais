@@ -692,3 +692,15 @@ export function textoPlanoIndividual(p: {
   linhas.push(``, `*Cuidados*`, ...ORIENTACOES.map((o) => `• ${o}`));
   return linhas.join("\n");
 }
+
+/** Data de início que vale para a pessoa: a dela, se tiver, ou a geral. */
+export function inicioDaPessoa(inicioIndividual: string | null | undefined, inicioGeral: string): string {
+  return inicioIndividual ? inicioIndividual.slice(0, 10) : inicioGeral;
+}
+
+/** O que a pessoa faz na semana: ainda não começou, avaliação, treino ou programa concluído. */
+export function situacaoDaSemana(semana: number): "ANTES" | "AVALIACAO" | "TREINO" | "CONCLUIDO" {
+  if (semana < 1) return "ANTES";
+  if (semana > SEMANAS_PROGRAMA) return "CONCLUIDO";
+  return ehSemanaDeAvaliacao(semana) ? "AVALIACAO" : "TREINO";
+}
