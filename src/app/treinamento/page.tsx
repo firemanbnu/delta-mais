@@ -5,7 +5,7 @@ import { Indicador } from "@/components/desempenho/comum";
 import { BotaoImprimir } from "@/components/escala/botao-imprimir";
 import { SeloConceito, SeloSituacao } from "@/components/treinamento/comum";
 import { FormInicio } from "@/components/treinamento/form-inicio";
-import { IncluirNoTreino } from "@/components/treinamento/incluir-pessoa";
+import { AdicionarPessoa } from "@/components/treinamento/adicionar-pessoa";
 import { BotaoLink } from "@/components/ui/link-button";
 import { listarEfetivo } from "@/db/gestao";
 import { lerInicioPrograma, listarAcompanhados, listarSessoes, todosRegistros } from "@/db/treinamento";
@@ -23,11 +23,13 @@ import {
   ehSemanaDeAvaliacao,
   faseDaSemana,
   hojeSaoPaulo,
+  inicioDaPessoa,
   periodoDaSemana,
   resumoMembro,
   rotuloAvaliacao,
   roteiroDaSemana,
   semanaDoPrograma,
+  situacaoDaSemana,
   textoPrescricao,
   type TipoSessao,
 } from "@/lib/taf";
@@ -60,15 +62,22 @@ export default async function PainelTreinamento() {
     lista.push(r);
     porPessoa.set(r.efetivoId, lista);
   }
-  const linhas = membros.map((m) => ({
-    ...m,
-    resumo: resumoMembro(
-      m.perfil ? { sexo: m.perfil.sexo, nascimento: m.perfil.nascimento ? String(m.perfil.nascimento) : null } : null,
-      porPessoa.get(m.pessoa.id) ?? [],
-      hoje,
-      semana,
-    ),
-  }));
+  const linhas = membros.map((m) => {
+    const inicioPessoa = inicioDaPessoa(m.perfil?.inicio ? String(m.perfil.inicio) : null, inicio);
+    const semanaPessoa = semanaDoPrograma(inicioPessoa, hoje);
+    return {
+      ...m,
+      inicioPessoa,
+      individual: inicioPessoa !== inicio,
+      semanaPessoa,
+      resumo: resumoMembro(
+        m.perfil ? { sexo: m.perfil.sexo, nascimento: m.perfil.nascimento ? String(m.perfil.nascimento) : null } : null,
+        porPessoa.get(m.pessoa.id) ?? [],
+        hoje,
+        semanaPessoa,
+      ),
+    };
+  });
 
   const aptos = linhas.filter((l) => l.resumo.situacao === "APTO").length;
   const semCadastro = linhas.filter((l) => !l.resumo.sexo || l.resumo.idade === null).length;
@@ -187,7 +196,7 @@ export default async function PainelTreinamento() {
             <HeartPulse className="size-4 text-primary" aria-hidden />
             Equipe
           </h2>
-          <IncluirNoTreino opcoes={outros} />
+          <AdicionarPessoa opcoes={outros} inicioGeral={inicio} />
         </div>
         <div className="mt-2 overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[860px] text-sm">
@@ -206,7 +215,7 @@ export default async function PainelTreinamento() {
               </tr>
             </thead>
             <tbody>
-              {linhas.map(({ pessoa, perfil, resumo }) => (
+              {linhas.map(({ pessoa, perfil, resumo, inicioPessoa, individual, semanaPessoa }) => (
                 <tr key={pessoa.id} className="border-t">
                   <td className="px-3 py-2">
                     <Link href={`/treinamento/${pessoa.id}`} className="group inline-flex items-center gap-1 font-medium hover:underline">
@@ -214,7 +223,12 @@ export default async function PainelTreinamento() {
                       <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
                     </Link>
                     <span className="block text-xs text-muted-foreground">
-                      {[pessoa.funcao, pessoa.equipe !== "DELTA" ? pessoa.equipe : null, perfil?.adaptado ? "adaptado" : null]
+                      {[
+                        pessoa.funcao,
+                        pessoa.equipe !== "DELTA" ? pessoa.equipe : null,
+                        perfil?.adaptado ? "adaptado" : null,
+                        individual ? `início ${dataBR(inicioPessoa)}` : null,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
@@ -240,7 +254,18 @@ export default async function PainelTreinamento() {
                     {resumo.presenca.total > 0 ? `${resumo.presenca.presente}/${resumo.presenca.total}` : "—"}
                   </td>
                   <td className="px-2 py-2 text-xs">
-                    {avaliacao ? <span className="text-muted-foreground">avaliação</span> : (textoPrescricao(resumo.prescricao) ?? "—")}
+                    {(() => {
+                      const s = situacaoDaSemana(semanaPessoa);
+                      if (s === "ANTES") return <span className="text-muted-foreground">começa em {dataBR(inicioPessoa)}</span>;
+                      if (s === "CONCLUIDO") return <span className="text-muted-foreground">programa concluído</span>;
+                      if (s === "AVALIACAO") return <span className="text-muted-foreground">{rotuloAvaliacao(semanaPessoa).toLowerCase()}</span>;
+                      return (
+                        <>
+                          {textoPrescricao(resumo.prescricao) ?? "—"}
+                          {individual ? <span className="block text-muted-foreground">semana {semanaPessoa}</span> : null}
+                        </>
+                      );
+                    })()}
                   </td>
                 </tr>
               ))}

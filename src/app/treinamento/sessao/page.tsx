@@ -15,7 +15,10 @@ import {
   faseDaSemana,
   hojeSaoPaulo,
   idadeEm,
+  inicioDaPessoa,
   prescricaoIndividual,
+  rotuloAvaliacao,
+  situacaoDaSemana,
   semanaDoPrograma,
   textoPrescricao,
   ultimoResultado,
@@ -68,6 +71,9 @@ export default async function PaginaSessao({ searchParams }: PageProps<"/treinam
     const sexo = perfil?.sexo === "M" || perfil?.sexo === "F" ? perfil.sexo : null;
     const nascimento = perfil?.nascimento ? String(perfil.nascimento) : null;
     const ultimo = ultimoResultado(registros.filter((r) => r.efetivoId === pessoa.id && r.data < data)).valores;
+    const inicioPessoa = inicioDaPessoa(perfil?.inicio ? String(perfil.inicio) : null, inicio);
+    const semanaPessoa = semanaDoPrograma(inicioPessoa, data);
+    const situacao = situacaoDaSemana(semanaPessoa);
     return {
       id: pessoa.id,
       nome: pessoa.nome,
@@ -76,9 +82,15 @@ export default async function PaginaSessao({ searchParams }: PageProps<"/treinam
       nascimento,
       adaptado: perfil?.adaptado ?? false,
       prescricao:
-        sexo && nascimento && tipo === "TREINO"
-          ? textoPrescricao(prescricaoIndividual(semanaPlano, sexo, idadeEm(nascimento, data), ultimo))
-          : null,
+        situacao === "ANTES"
+          ? `começa em ${dataBR(inicioPessoa)}`
+          : situacao === "CONCLUIDO"
+            ? "programa concluído"
+            : situacao === "AVALIACAO"
+              ? `${rotuloAvaliacao(semanaPessoa)} (semana ${semanaPessoa})`
+              : sexo && nascimento
+                ? `${textoPrescricao(prescricaoIndividual(semanaPessoa, sexo, idadeEm(nascimento, data), ultimo))}${inicioPessoa !== inicio ? ` · semana ${semanaPessoa}` : ""}`
+                : null,
     };
   });
 

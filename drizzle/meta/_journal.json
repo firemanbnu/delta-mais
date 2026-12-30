@@ -92,6 +92,13 @@
       "when": 1798593032350,
       "tag": "0012_treinamento_fisico",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798596613920,
+      "tag": "0013_taf_inicio_individual",
+      "breakpoints": true
     }
   ]
 }

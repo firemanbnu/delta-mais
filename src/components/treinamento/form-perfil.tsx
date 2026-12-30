@@ -12,6 +12,8 @@ export function FormPerfil({
   efetivoId,
   sexo,
   nascimento,
+  inicio,
+  inicioGeral,
   adaptado,
   observacao,
   incluido,
@@ -19,6 +21,8 @@ export function FormPerfil({
   efetivoId: number;
   sexo: string | null;
   nascimento: string | null;
+  inicio: string | null;
+  inicioGeral: string;
   adaptado: boolean;
   observacao: string | null;
   /** É de outra equipe e foi incluído na lista. */
@@ -28,6 +32,7 @@ export function FormPerfil({
   const [pendente, iniciar] = useTransition();
   const [s, setS] = useState(sexo ?? "");
   const [n, setN] = useState(nascimento ?? "");
+  const [i, setI] = useState(inicio ?? "");
   const [a, setA] = useState(adaptado);
   const [o, setO] = useState(observacao ?? "");
 
@@ -41,6 +46,7 @@ export function FormPerfil({
             efetivoId,
             sexo: s === "M" || s === "F" ? s : null,
             nascimento: n || null,
+            inicio: i || null,
             adaptado: a,
             observacao: o,
           });
@@ -66,6 +72,12 @@ export function FormPerfil({
       <label className="grid gap-1 text-sm">
         <span className="text-xs text-muted-foreground">Data de nascimento (escolhe a faixa etária)</span>
         <Input type="date" value={n} onChange={(e) => setN(e.target.value)} />
+      </label>
+      <label className="grid gap-1 text-sm">
+        <span className="text-xs text-muted-foreground">
+          Início no treinamento (vazio = início geral, {inicioGeral.split("-").reverse().join("/")})
+        </span>
+        <Input type="date" value={i} onChange={(e) => setI(e.target.value)} />
       </label>
       <label className="flex items-center gap-2 text-sm sm:col-span-2">
         <input type="checkbox" checked={a} onChange={(e) => setA(e.target.checked)} className="size-4 accent-primary" />

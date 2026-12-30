@@ -4,6 +4,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/acesso-gestao", () => ({ exigirGestao: async () => undefined }));
 
 import {
+  adicionarPessoaTreinoAction,
   definirInicioAction,
   incluirNoTreinoAction,
   salvarPerfilAction,
@@ -169,6 +170,33 @@ describe("treinamento no banco", () => {
     expect(sessoes[0]).toMatchObject({ presentes: 1, total: 1 });
     const depois = resumoMembro({ sexo: "F", nascimento: "1990-03-01" }, await todosRegistros(anaId), "2027-01-03", 1);
     expect(depois.situacao).toBe("APTO");
+  });
+});
+
+describe("início individual e pessoa nova", () => {
+  it("adiciona pessoa nova na Delta com a data de início dela", async () => {
+    const r = await adicionarPessoaTreinoAction({
+      efetivoId: null,
+      nome: "Carlos Novo da Silva",
+      sexo: "M",
+      nascimento: "1995-05-05",
+      inicio: "2027-02-01",
+    });
+    expect(r.ok).toBe(true);
+    const lista = await listarAcompanhados();
+    const carlos = lista.find((m) => m.pessoa.nome === "CARLOS NOVO DA SILVA");
+    expect(carlos?.pessoa.equipe).toBe("DELTA");
+    expect(String(carlos?.perfil?.inicio)).toBe("2027-02-01");
+  });
+
+  it("conta a semana a partir do início da pessoa", async () => {
+    const { inicioDaPessoa, situacaoDaSemana } = await import("@/lib/taf");
+    expect(inicioDaPessoa(null, "2027-01-02")).toBe("2027-01-02");
+    const ini = inicioDaPessoa("2027-02-01", "2027-01-02");
+    expect(semanaDoPrograma(ini, "2027-01-20")).toBe(0);
+    expect(situacaoDaSemana(semanaDoPrograma(ini, "2027-01-20"))).toBe("ANTES");
+    expect(situacaoDaSemana(semanaDoPrograma(ini, "2027-02-01"))).toBe("AVALIACAO");
+    expect(situacaoDaSemana(semanaDoPrograma(ini, "2027-02-09"))).toBe("TREINO");
   });
 });
 

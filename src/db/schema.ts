@@ -582,6 +582,8 @@ export const tafPerfil = pgTable("taf_perfil", {
     .references(() => efetivo.id, { onDelete: "cascade" }),
   sexo: text("sexo"),
   nascimento: date("nascimento"),
+  /** Início individual (ex.: voltou de férias, entrou depois). Vazio = início geral. */
+  inicio: date("inicio"),
   adaptado: boolean("adaptado").notNull().default(false),
   observacao: text("observacao"),
   /** Pessoa de outra equipe acompanhada junto com a Delta (ex.: ferista). */
