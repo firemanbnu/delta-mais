@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarRange, ChartNoAxesCombined, ChevronRight, ClipboardList, GraduationCap, Lock, Sunrise } from "lucide-react";
+import { CalendarRange, ChartNoAxesCombined, ChevronRight, ClipboardList, Dumbbell, GraduationCap, Lock, Sunrise } from "lucide-react";
 
 import { lerConfiguracoes } from "@/db/repositorio";
 import {
@@ -70,6 +70,15 @@ export default async function Entrada() {
       detalhe: "Área protegida por senha.",
       icone: ChartNoAxesCombined,
       cor: "text-emerald-500 bg-emerald-500/10",
+    },
+    {
+      href: "/treinamento",
+      titulo: "Treinamento físico",
+      descricao:
+        "Uma sessão leve por semana para a Delta chegar aos índices do TAF em 6 meses: visão da equipe, ficha individual e registro das sessões.",
+      detalhe: "Área protegida por senha.",
+      icone: Dumbbell,
+      cor: "text-rose-500 bg-rose-500/10",
     },
   ];
 
