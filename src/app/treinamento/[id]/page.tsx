@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Dumbbell, History, Target, UserRound } from "lucide-react";
+import { ArrowLeft, ChartLine, Dumbbell, History, Target, UserRound } from "lucide-react";
 
 import { BotaoImprimir } from "@/components/escala/botao-imprimir";
 import { BarraTeste, SeloConceito, SeloSituacao } from "@/components/treinamento/comum";
 import { FormPerfil } from "@/components/treinamento/form-perfil";
+import { GraficoEvolucao } from "@/components/treinamento/grafico-evolucao";
 import { lerInicioPrograma, obterAcompanhado, todosRegistros } from "@/db/treinamento";
 import { exigirGestao } from "@/lib/acesso-gestao";
 import {
@@ -47,7 +48,8 @@ export default async function FichaTreinamento({ params }: PageProps<"/treinamen
   const semana = Math.min(Math.max(semanaReal, 1), SEMANAS_PROGRAMA);
   const mes = semanaReal < 1 ? 0 : mesDaSemana(semana);
   const resumo = resumoMembro(perfil ? { sexo: perfil.sexo, nascimento } : null, registros, hoje, semana);
-  const avaliacoes = avaliacoesDe(registros).reverse();
+  const avaliacoesEmOrdem = avaliacoesDe(registros);
+  const avaliacoes = [...avaliacoesEmOrdem].reverse();
   const treinos = registros.filter((r) => r.tipo === "TREINO").reverse();
   const completo = resumo.sexo !== null && resumo.idade !== null;
 
@@ -91,6 +93,35 @@ export default async function FichaTreinamento({ params }: PageProps<"/treinamen
 
       {completo && resumo.sexo && resumo.idade !== null ? (
         <>
+          <section className="mt-5">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <ChartLine className="size-4 text-primary" aria-hidden /> Evolução nas avaliações
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Cada ponto é uma avaliação (roxo: feita na versão adaptada). As faixas coloridas são as da tabela do TAF para a
+              idade atual; a linha escura é o NOR (Apto) e a tracejada azul, a meta do mês.
+            </p>
+            <div className="mt-2 grid gap-3 md:grid-cols-3">
+              {TESTES.map((t) => {
+                const l = limitesDe(resumo.sexo!, resumo.idade!, t);
+                const pontos = avaliacoesEmOrdem.flatMap((a) => {
+                  const v = valorDoTeste(a, t);
+                  return v === null ? [] : [{ data: a.data, valor: v, adaptado: a.adaptado }];
+                });
+                return (
+                  <GraficoEvolucao
+                    key={t}
+                    titulo={ROTULO_TESTE[t]}
+                    unidade={UNIDADE_TESTE[t]}
+                    limites={l}
+                    pontos={pontos}
+                    meta={mes > 0 ? metaDoMes(resumo.inicial[t], l.NOR, mes) : null}
+                  />
+                );
+              })}
+            </div>
+          </section>
+
           <section className="mt-5 rounded-xl border bg-card p-4">
             <h2 className="flex items-center gap-2 font-semibold">
               <Target className="size-4 text-primary" aria-hidden /> Metas e evolução
