@@ -3,9 +3,9 @@ import { Columns3, Rows3 } from "lucide-react";
 import { BotaoLink } from "@/components/ui/link-button";
 import type { LayoutRadio } from "@/lib/radio";
 
-/** Endereço da folha com o modelo do rádio escolhido (horizontal é o padrão). */
+/** Endereço da folha com o modelo do rádio escolhido (vertical é o padrão). */
 function comLayoutRadio(caminho: string, layout: LayoutRadio): string {
-  return `${caminho}${layout === "vertical" ? "?radio=vertical" : ""}`;
+  return `${caminho}${layout === "horizontal" ? "?radio=horizontal" : ""}`;
 }
 
 /**

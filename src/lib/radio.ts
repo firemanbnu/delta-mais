@@ -63,16 +63,16 @@ export const SLOTS_RODIZIO = SLOTS_RADIO.filter((slot) => slot.bloco !== "FIXO")
 export const SLOTS_FIXOS = SLOTS_RADIO.filter((slot) => slot.vagaComunicacao);
 
 /**
- * Modelo da grade de rádio na folha impressa: `horizontal` tem uma linha por
- * noite e as faixas nas colunas; `vertical` tem as faixas nas linhas e uma
- * coluna por noite. Vem do endereço da folha (`?radio=vertical`).
+ * Modelo da grade de rádio na folha impressa: `vertical` (padrão) tem as faixas
+ * nas linhas e uma coluna por noite; `horizontal` tem uma linha por noite e as
+ * faixas nas colunas. Vem do endereço da folha (`?radio=horizontal`).
  */
 export const LAYOUTS_RADIO = ["horizontal", "vertical"] as const;
 export type LayoutRadio = (typeof LAYOUTS_RADIO)[number];
 
 export function layoutRadioDe(valor: unknown): LayoutRadio {
   const texto = Array.isArray(valor) ? valor[0] : valor;
-  return texto === "vertical" ? "vertical" : "horizontal";
+  return texto === "horizontal" ? "horizontal" : "vertical";
 }
 
 export function rotuloSlot(slot: SlotRadio): string {
